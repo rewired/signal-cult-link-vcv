@@ -13,8 +13,8 @@ int main() {
     Engine a,b;
     auto& atx=*a.addSend();
     auto& btx=*b.addSend();
-    auto& arx=a.source(b.artistId,btx.id);
-    auto& brx=b.source(a.artistId,atx.id);
+    auto& arx=*a.source(b.artistId,btx.id);
+    auto& brx=*b.source(a.artistId,atx.id);
     atx.configure(1,"Kick",Trigger);
     atx.configure(7,"Bass",Pitch);
     atx.volts[0]=2.25f; atx.volts[7]=-1.75f; atx.volts[4]=6;

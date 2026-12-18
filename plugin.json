@@ -1,15 +1,42 @@
 {
   "slug": "SignalCultLink",
   "name": "Signal Cult Link",
-  "version": "2.0.0.0",
-  "internalVersion": "0.0.0",
+  "version": "2.0.0.1",
+  "internalVersion": "0.0.1",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
   "sourceUrl": "https://github.com/rewired/signal-cult-link-vcv",
   "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/",
   "modules": [
-    {"slug":"Session","name":"Session","tags":["Clock generator"],"manualUrl":"https://rewired.github.io/signal-cult-link-vcv/#session"},
-    {"slug":"Send","name":"Send","tags":["External"],"manualUrl":"https://rewired.github.io/signal-cult-link-vcv/#send"},
-    {"slug":"Receive","name":"Receive","tags":["External"],"manualUrl":"https://rewired.github.io/signal-cult-link-vcv/#receive"}
-  ]
+    {
+      "slug": "Session",
+      "name": "Session",
+      "tags": [
+        "Clock generator"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#session",
+      "description": "Synchronize tempo, transport and reset across Rack sessions with Ableton Link"
+    },
+    {
+      "slug": "Send",
+      "name": "Send",
+      "tags": [
+        "External"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#send",
+      "description": "Publish eight lanes of CV, pitch, gates or triggers to a trusted LAN"
+    },
+    {
+      "slug": "Receive",
+      "name": "Receive",
+      "tags": [
+        "External"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#receive",
+      "description": "Route eight control signals from remote SEND banks with independent mutes"
+    }
+  ],
+  "brand": "Signal Cult Link",
+  "pluginUrl": "https://github.com/rewired/signal-cult-link-vcv",
+  "changelogUrl": "https://github.com/rewired/signal-cult-link-vcv/blob/main/RELEASE.md"
 }

@@ -112,7 +112,7 @@ void publish(Engine& e, ws::WebSocket& socket) {
             std::lock_guard lock(e.guard);
             revision = e.revision;
             for (auto it = streams.begin(); it != streams.end();) {
-                auto src = e.sends.find(it->second.bank->id);
+                auto src = e.sends.find(it->first.substr(1, 32));
                 if (src == e.sends.end())
                     it = streams.erase(it);
                 else {
@@ -172,7 +172,7 @@ struct Remote {
         json_t* nodes = nullptr;
         if (json_unpack(doc, "{s:s,s:s,s:o}", "SC_ARTIST_ID", &identity, "DESCRIPTION", &who, "CONTENTS",
                         &nodes) ||
-            !validId(identity) || strlen(who) > 48 || !json_is_object(nodes))
+            !validId(identity) || strlen(who) > 48 || !json_is_object(nodes) || json_object_size(nodes) > 65)
             return false;
         if (json_unpack(json_object_get(nodes, "rev"), "{s:[i]}", "VALUE", &revision))
             return false;
@@ -201,7 +201,10 @@ struct Remote {
             if (!validId(key) || json_unpack(node, "{s:s,s:o}", "DESCRIPTION", &name, "CONTENTS", &slots) ||
                 strlen(name) > 48)
                 return false;
-            auto& bank = engine.source(artist, key);
+            auto* source = engine.source(artist, key);
+            if (!source)
+                continue;
+            auto& bank = *source;
             bank.rename(name, who);
             banks.emplace(key, &bank);
             for (int i = 0; i < lanes; i++) {
@@ -255,6 +258,7 @@ struct Remote {
 
 void subscribe(Engine& e, const std::string& endpoint) {
     httplib::Client http("http://" + endpoint);
+    http.set_payload_max_length(256 * 1024);
     http.set_connection_timeout(0, 300000);
     http.set_read_timeout(0, 300000);
     ws::WebSocketClient client("ws://" + endpoint + "/");
@@ -268,7 +272,9 @@ void subscribe(Engine& e, const std::string& endpoint) {
         auto result = http.Get("/");
         if (!result || result->status != 200)
             return false;
-        auto* root = json_loads(result->body.c_str(), 0, nullptr);
+        auto* root = json_loadb(result->body.data(), result->body.size(), JSON_REJECT_DUPLICATES, nullptr);
+        if (!root)
+            return false;
         bool ok = remote.refresh(root, client);
         json_decref(root);
         return ok;
@@ -305,13 +311,23 @@ struct PeerWorker {
 };
 } // namespace
 void Engine::networkLoop() {
+    const PeerFilter filter(std::getenv("SIGNAL_CULT_LINK_PEERS"));
     httplib::Server server;
+    server.set_payload_max_length(4096);
+    server.set_read_timeout(1, 0);
     server.set_write_timeout(0, 200000);
     server.set_tcp_nodelay(true);
     server.set_websocket_max_message_length(4096);
     server.new_task_queue = [] { return new httplib::ThreadPool(12); };
-    server.WebSocket("/", [this](const httplib::Request&, ws::WebSocket& socket) { publish(*this, socket); });
-    server.Get("/", [this](const httplib::Request& req, httplib::Response& res) {
+    server.WebSocket("/", [this, &filter](const httplib::Request& req, ws::WebSocket& socket) {
+        if (filter.allows(req.remote_addr))
+            publish(*this, socket);
+    });
+    server.Get("/", [this, &filter](const httplib::Request& req, httplib::Response& res) {
+        if (!filter.allows(req.remote_addr)) {
+            res.status = 403;
+            return;
+        }
         if (req.has_param("HOST_INFO")) {
             res.set_content(R"({"NAME":"Signal Cult Link","EXTENSIONS":{"LISTEN":true},"WS_PORT":)" +
                                 std::to_string(req.local_port) + "}",
@@ -337,7 +353,8 @@ void Engine::networkLoop() {
         discovery.poll((ticks++ % 40) == 0);
         if (!discovery.remote.empty()) {
             auto address = discovery.remote;
-            if (!workers.count(address) && workers.size() < 8) {
+            if (filter.allows(address.substr(0, address.find(':'))) && !workers.count(address) &&
+                workers.size() < 8) {
                 auto& peer = workers[address];
                 peer.thread = std::thread([this, address, &peer] {
                     subscribe(*this, address);

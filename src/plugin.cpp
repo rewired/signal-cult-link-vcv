@@ -99,30 +99,27 @@ struct Session : FaceModule {
     }
 };
 struct Send : FaceModule {
-    std::shared_ptr<Bank> bank = bridge.addSend();
+    const std::shared_ptr<Bank> bank = bridge.addSend();
     dsp::SchmittTrigger edge[lanes];
     Send() {
         config(0, lanes, 0, 0);
         for (int i = 0; i < lanes; i++)
             configInput(i, "Channel " + std::to_string(i + 1));
     }
-    ~Send() override { bridge.removeSend(bank->id); }
+    ~Send() override { bridge.removeSend(bridge.sendId(*bank)); }
     json_t* dataToJson() override {
         auto* list = json_array();
         for (int i = 0; i < lanes; i++)
             json_array_append_new(
                 list, json_pack("{s:s,s:i}", "name", bank->label(i).c_str(), "type", int(bank->mode[i])));
-        return saveFace(json_pack("{s:s,s:s,s:o}", "id", bank->id.c_str(), "name", bank->title().c_str(),
-                                  "channels", list));
+        return saveFace(json_pack("{s:s,s:s,s:o}", "id", bridge.sendId(*bank).c_str(), "name",
+                                  bank->title().c_str(), "channels", list));
     }
     void dataFromJson(json_t* data) override {
         loadFace(data);
         const char *id = nullptr, *title = nullptr;
         if (!json_unpack(data, "{s:s,s:s}", "id", &id, "name", &title)) {
-            if (bank->id != id) {
-                bridge.removeSend(bank->id);
-                bank = bridge.addSend(id);
-            }
+            bridge.restoreSendId(bank, id);
             bank->rename(title);
         }
         for (int i = 0; i < lanes; i++) {
@@ -199,7 +196,12 @@ struct Receive : FaceModule {
                             "channel", &k, "artist", &artist, "send", &title, "name", &name, "type", &type) ||
                 !validId(artistId) || !validId(sendId) || k < 0 || k >= lanes)
                 continue;
-            auto& b = bridge.source(artistId, sendId);
+            auto* restored = bridge.source(artistId, sendId, true);
+            if (!restored) {
+                WARN("Signal Cult Link source limit reached. Cannot restore output %d", i + 1);
+                continue;
+            }
+            auto& b = *restored;
             if (!b.online) {
                 b.rename(title, artist);
                 b.configure(k, name, type);

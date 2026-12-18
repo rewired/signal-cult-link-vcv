@@ -216,6 +216,8 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <tr><td>Stuck on ARMED</td><td>At 60 BPM, PHRASE can take 16 seconds to reach the next boundary. Wait a full grid interval before pressing RUN again.</td></tr>
 <tr><td>Connected but reading 0 V</td><td>Check the cable at send, the channel, type and artist ID. Look for MUTE or OFFLINE. A TRIG pulse lasts just 1 ms.</td></tr>
 <tr><td>Wrong source after copying</td><td>Compare the short IDs and follow the <a href="#save">template instructions</a>.</td></tr></tbody></table>
+<p>To limit OSCQuery connections, set the Windows environment variable SIGNAL_CULT_LINK_PEERS before launching Rack. Enter exact IPv4 addresses separated by commas without spaces, for example 192.168.1.20,192.168.1.21. Include your own LAN address for multiple instances on one computer. Apply the filter on every participant. With the variable unset, OSCQuery accepts all reachable peers when LAN is on. The filter covers incoming directory requests and subscriptions and outgoing subscriptions. It does not authenticate peers, encrypt traffic or restrict Ableton Link or mDNS. Use a trusted, isolated network.</p>
+<p>Each remote directory may contain up to 64 SEND banks and 256 KiB. The process remembers up to 512 discovered identities, with additional space for restoring saved routes up to 1,024 total. Existing routes retain their addresses. New identities above the limit are ignored until Rack restarts. If Rack logs a restore limit warning, restart and reopen the original before saving.</p>
 <p>Review the Rack firewall rules with your network administrator. Use a trusted private network. You do not need to forward ports to the internet.</p>
 </article>
 <article id="tech" data-title="Technical limits">

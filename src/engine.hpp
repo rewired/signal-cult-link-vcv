@@ -1,6 +1,7 @@
 #pragma once
 #include "transport.hpp"
 #include <thread>
+#include <cstdlib>
 #include <atomic>
 #include <array>
 #include <mutex>
@@ -92,6 +93,16 @@ struct Bank {
         return labels[i];
     }
 };
+// Exact IPv4 matches only. This local policy never comes from patch data.
+struct PeerFilter {
+    std::string addresses;
+    explicit PeerFilter(const char* list) : addresses(list ? "," + std::string(list) + "," : "") {}
+    bool allows(const std::string& ip) const {
+        return addresses.empty() ||
+               (!ip.empty() && ip.find_first_not_of("0123456789.") == std::string::npos &&
+                addresses.find("," + ip + ",") != std::string::npos);
+    }
+};
 struct Engine : Transport {
     using Sends = std::map<std::string, std::shared_ptr<Bank>>;
     std::mutex guard;
@@ -114,19 +125,46 @@ struct Engine : Transport {
         ++revision;
         return b;
     }
+    // Never exchange a bank while process() or an editor holds it. Only its
+    // registry key changes. Network directory readers take the same lock.
+    void restoreSendId(const std::shared_ptr<Bank>& bank, const std::string& id) {
+        std::lock_guard lock(guard);
+        if (!validId(id) || sends.count(id))
+            return;
+        auto found = sends.find(bank->id);
+        if (found == sends.end() || found->second != bank)
+            return;
+        sends.emplace(id, bank);
+        sends.erase(found);
+        bank->id = id;
+        ++revision;
+    }
+    std::string sendId(const Bank& bank) {
+        std::lock_guard lock(guard);
+        return bank.id;
+    }
     void removeSend(const std::string& id) {
         std::lock_guard lock(guard);
         sends.erase(id);
         ++revision;
     }
-    Bank& source(const std::string& who, const std::string& id) {
+    // Never evict a Channel* used by DSP. Reserve additional slots for saved
+    // offline routes so network churn cannot exhaust the whole registry.
+    static constexpr size_t discoveryLimit = 512, sourceLimit = 1024;
+    Bank* source(const std::string& who, const std::string& id, bool saved = false) {
+        if (!validId(who) || !validId(id))
+            return nullptr;
         std::lock_guard lock(guard);
-        auto& b = sources[who + "/" + id];
-        if (b.id.empty()) {
-            b.artistId = who;
-            b.id = id;
-        }
-        return b;
+        const auto key = who + "/" + id;
+        auto found = sources.find(key);
+        if (found != sources.end())
+            return &found->second;
+        if (sources.size() >= (saved ? sourceLimit : discoveryLimit))
+            return nullptr;
+        auto& bank = sources[key];
+        bank.artistId = who;
+        bank.id = id;
+        return &bank;
     }
     std::vector<Bank*> available() {
         std::lock_guard lock(guard);

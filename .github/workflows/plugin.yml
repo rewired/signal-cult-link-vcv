@@ -1,0 +1,39 @@
+name: Windows Rack plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
+      - name: Verify Rack SDK, compile and test
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o sdk.zip
+          echo '12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c  sdk.zip' | sha256sum -c -
+          unzip -q sdk.zip
+          export RACK_DIR="$PWD/Rack-SDK"
+          make -j2
+          make dist
+          test -s "dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-win-x64.vcvplugin"
+          g++ -std=c++17 tests/registry.cpp -o build/registry.exe
+          ./build/registry.exe

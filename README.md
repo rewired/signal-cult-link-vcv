@@ -1,11 +1,11 @@
-# Signal Cult Link · 0.0.0
+# Signal Cult Link · 0.0.1
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.0)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.0).
+version with the Rack ABI major (2.0.0.1).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Use only a trusted, isolated LAN. Testing so far covers
 multiple local processes on one computer.
@@ -67,11 +67,17 @@ This changes the original single-source prototype. Old numeric RECEIVE
 selections have no artist or SEND identity and load unassigned. Reassign
 them in the menu and save. Update all participants together.
 
+## Network limits
+
+To limit OSCQuery connections, set the Windows environment variable `SIGNAL_CULT_LINK_PEERS` before launching Rack. Enter exact IPv4 addresses separated by commas without spaces, for example `192.168.1.20,192.168.1.21`. Include your own LAN address for multiple instances on one computer. Apply the filter on every participant. With the variable unset, OSCQuery accepts all reachable peers when LAN is on. The filter covers incoming directory requests and subscriptions and outgoing subscriptions. It does not authenticate peers, encrypt traffic or restrict Ableton Link or mDNS. Use a trusted, isolated network.
+
+Each remote directory may contain up to 64 SEND banks and 256 KiB. The process remembers up to 512 discovered identities, with additional space for restoring saved routes up to 1,024 total. Existing routes retain their addresses. New identities above the limit are ignored until Rack restarts. If Rack logs a restore limit warning, restart and reopen the original before saving.
+
 ## Session transport
 
 Connect LAN on each instance. Use the SESSION peer count to check Ableton Link.
 CONNECTED reports the separate OSC channel subscriptions. The internal version
-is still 0.0.0. Network access is opt-in and playback is never saved as running.
+is 0.0.1. Network access is opt-in and playback is never saved as running.
 
 - RUN or a rising edge on its TRIG input starts everyone at 1.1.1 on the
   chosen grid. Press again to cancel ARMED or stop PLAY. Stop is immediate.
@@ -131,6 +137,7 @@ In MSYS2 MinGW64 with Rack SDK 2.6.6 and RACK_DIR configured, run
 git submodule update --init --recursive and make -j3. Run make dist to package the plugin and offline manual. The test tools also
 use MinGW Jansson and an installed Rack Free 2.6.6.
 
+- Run `make registry` to test SEND identity restoration, bounded source storage and peer filtering without opening any sockets. Use clang-format 19.1.7 for the code in src.
 - tests/panels.cpp exercises the Rack window with a second local engine,
   patched ports, a long name, mute isolation and both panel themes. It writes
   screenshots to the isolated test profile. Run it on an idle Link network.

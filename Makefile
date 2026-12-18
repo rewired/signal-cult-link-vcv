@@ -13,6 +13,13 @@ build/%.exe: tests/%.cpp build/src/clock.cpp.o build/src/network.cpp.o
 	g++ -std=c++17 $^ -lws2_32 -liphlpapi -lcrypt32 -lbcrypt -ljansson -lavrt -o $@
 probes: build/transport.exe
 probes: build/multi.exe
+
+.PHONY: registry
+registry: build/registry.exe
+	./build/registry.exe
+build/registry.exe: tests/registry.cpp src/engine.hpp src/transport.hpp
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 $< -o $@
 DISTRIBUTABLES += res LICENSE README.md "Signal Cult Link.html" docs/Oxanium-OFL.txt
 DISTRIBUTABLES += dep/link/LICENSE.md dep/link/GNU-GPL-v2.0.md dep/http/LICENSE dep/mdns/LICENSE
 DISTRIBUTABLES += dep/link/modules/asio-standalone/COPYING dep/link/modules/asio-standalone/LICENSE_1_0.txt
