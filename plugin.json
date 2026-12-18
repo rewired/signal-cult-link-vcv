@@ -1,0 +1,15 @@
+{
+  "slug": "SignalCultLink",
+  "name": "Signal Cult Link",
+  "version": "2.0.0.0",
+  "internalVersion": "0.0.0",
+  "license": "GPL-3.0-or-later",
+  "author": "Signal Cult",
+  "sourceUrl": "https://github.com/rewired/signal-cult-link-vcv",
+  "manualUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.0/Signal-Cult-Link.html",
+  "modules": [
+    {"slug":"Session","name":"Session","tags":["Clock generator"]},
+    {"slug":"Send","name":"Send","tags":["External"]},
+    {"slug":"Receive","name":"Receive","tags":["External"]}
+  ]
+}

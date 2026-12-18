@@ -1,0 +1,29 @@
+.walk .status span{grid-area:1/1}
+.walk.lost .status span:first-child,.walk:not(.lost) .status span:last-child{visibility:hidden}
+.walk .status{display:grid;font-size:14px;line-height:1.5;margin:0 0 12px;color:var(--muted)}
+.walk.lost .status{color:#ffbd66}
+.walk.lost:not(.bare) .face::after{content:"";position:absolute;pointer-events:none;border:2px solid #ffad42;border-radius:5px;left:3.9%;right:3.9%}
+#session .walk .face::after{left:3.3%;right:46.2%;top:82.37%;bottom:7.63%}
+#send .walk .face::after{top:52.37%;bottom:37.63%}
+#receive .walk .face::after{top:12.37%;bottom:57.63%}
+.walk .layout{display:grid;grid-template-columns:46% minmax(0,1fr);gap:22px;align-items:start}
+.walk .viewport{background:#17171a;border:1px solid var(--line);border-radius:8px;overflow:auto;min-width:0;padding:12px 0}
+.walk .rail{width:min(100%,calc(var(--panel) + 72px));padding:0 36px;margin:auto}
+.walk .face{position:relative}
+.walk img{display:block;width:100%;height:100%}
+.walk .mark{position:absolute;background:transparent;padding:0;border:0;border-radius:4px}
+.walk .mark span{display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);width:25px;height:25px;border:1px solid #6f8884;border-radius:50%;background:#172a27;color:#dcfffa;font:13px var(--mono)}
+.walk .mark[aria-pressed=true],.walk .mark:hover,.walk .mark:focus-visible{box-shadow:inset 0 0 0 2px var(--a),0 0 0 1px #1119;background:#20e6c11f}
+.walk .mark[aria-pressed=true] span,.walk .mark:hover span{background:var(--a);color:#071815;border-color:var(--a)}
+.walk.bare .mark{display:none}
+.walk .info{padding:18px}
+.walk .tip{border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
+.walk .index{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.walk .index button{font:13px "Segoe UI",sans-serif;padding:6px 9px}
+.walk .index span{font:12px var(--mono);margin-right:7px;color:var(--a)}
+.walk.large .layout{grid-template-columns:minmax(0,1fr) minmax(255px,34%)}
+.walk.large .rail{width:calc(var(--panel) + 72px)}
+.walk.large .viewport{max-height:76vh}
+.walk .note h3{color:var(--a);font-size:17px}
+@media(max-width:980px){.walk .layout,.walk.large .layout{grid-template-columns:minmax(0,1fr);gap:12px}.walk .viewport{max-height:65vh}.walk .info{padding:14px}.walk .info h2{margin:6px 0}.walk .tools button{font-size:13px}}
+@media print{.walk .viewport,.walk.large .viewport{max-height:none;overflow:visible}.walk .rail,.walk.large .rail{width:100%}.walk .mark,.walk .index{display:none}.walk .layout,.walk.large .layout{display:block;width:65%;margin:auto}}

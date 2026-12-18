@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="380" viewBox="0 0 180 380">
+  <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFEFEE"/><stop offset="1" stop-color="#E0E0DF"/></linearGradient></defs>
+  <rect x=".5" y=".5" width="179" height="379" fill="url(#face)" stroke="#a3a3a3"/>
+  <path d="M1 1H179V41H1Z M1 356H179V379H1Z" fill="#E9E9E8"/>
+  <path d="M1 41.5H179 M1 355.5H179" fill="none" stroke="#a3a3a3" stroke-width=".75"/>
+  <rect x="7" y="47" width="166" height="304" rx="5" fill="#E1E1E0"/>
+  <rect x='132' y='47' width='41' height='304' rx='5' fill='#242425'/>
+  <path d='M13 85H127' stroke='#CCCCCC' stroke-width='.5'/>
+  <path d='M13 123H127' stroke='#CCCCCC' stroke-width='.5'/>
+  <path d='M13 161H127' stroke='#CCCCCC' stroke-width='.5'/>
+  <path d='M13 199H127' stroke='#CCCCCC' stroke-width='.5'/>
+  <path d='M13 237H127' stroke='#CCCCCC' stroke-width='.5'/>
+  <path d='M13 275H127' stroke='#CCCCCC' stroke-width='.5'/>
+  <path d='M13 313H127' stroke='#CCCCCC' stroke-width='.5'/>
+</svg>

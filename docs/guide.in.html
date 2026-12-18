@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Cult Link · Manual</title>
+<style>
+@font-face{font-family:Ox;src:url("@@font@@")}
+:root{color-scheme:dark;--a:#20e6c1;--bg:#111113;--tile:#1c1c20;--line:#353539;--ink:#f3f3ef;--muted:#b5b5bb;--mono:Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit;background:#202024;border:1px solid #44444a;border-radius:6px;padding:8px 12px}
+button,select{cursor:pointer}button:hover,button[aria-pressed=true]{border-color:var(--a);color:var(--a)}
+:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,.ox{font:400 1em/1.12 Ox,sans-serif;letter-spacing:-.025em}
+h1{font-size:clamp(34px,4vw,56px);margin:7px 0 16px}
+h2{font-size:26px;margin:34px 0 12px}h3{font-size:20px;margin:0 0 10px}
+p{margin:0 0 15px}p,li,td{color:#d1d1d7}strong,b{color:var(--ink);font-weight:600}
+li{padding:4px 0 5px 5px}li::marker{font:15px var(--mono);color:var(--a)}ol,ul{padding-left:22px}
+aside{position:fixed;inset:0 auto 0 0;width:228px;background:#17171a;border-right:1px solid var(--line);padding:24px 16px;overflow:auto;z-index:5;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:8px;margin:0 0 26px;color:var(--ink)}
+.brand img{width:46px}.brand .ox{font-size:29px;letter-spacing:.04em}.brand small{font-size:10px;display:block;letter-spacing:1.75px}
+small,.eyebrow,th{font:12px var(--mono);letter-spacing:1px;color:var(--a)}
+#search{width:100%;font-size:14px}nav{margin:22px 0}
+nav a{display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:5px;color:var(--muted);font-size:15px}
+nav a:hover,nav a.active{background:#24292a;color:var(--ink);text-decoration:none}
+nav span{font:12px var(--mono);color:#909099}nav .active span{color:var(--a)}
+aside footer{margin-top:auto;color:var(--muted);font:12px/1.8 var(--mono)}
+main{margin-left:228px;padding:34px clamp(22px,4vw,72px);max-width:1450px}
+article{max-width:860px;margin:auto}article:first-child{max-width:1190px}
+article[hidden],nav a[hidden]{display:none}
+.intro{font-size:18px;color:var(--muted);max-width:68ch}
+.tools,.bottom,.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.tools{margin:20px 0 12px}.tools button,.row button{font-size:14px;padding:6px 12px}
+.tools .right{margin-left:auto}
+.tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(238px,28%);gap:22px;align-items:start}
+.rack{position:relative;overflow:hidden;aspect-ratio:1140/760;border-radius:6px;background:#252527}
+.rack img{width:112.281%;position:absolute;left:-6.14%;top:-14.47%;display:block}
+.rack button{position:absolute;background:transparent;border:2px solid transparent;padding:0;border-radius:5px}
+.rack button:hover,.rack button[aria-pressed=true],.rack button:focus-visible{border-color:var(--a);background:#20e6c112;outline-offset:-3px}
+.info{padding:20px;background:var(--tile);border-top:2px solid var(--a);border-radius:4px}
+.info h2{margin:12px 0;font-size:23px}.info p{font-size:15px}.info a{font-size:14px}
+.row{margin-top:20px}.row span{color:var(--muted);font:13px var(--mono);margin:auto}
+.note{border-left:3px solid var(--a);padding:14px 18px;background:var(--tile);margin:20px 0}
+.note p:last-child{margin:0}table{width:100%;border-collapse:collapse;margin:15px 0 23px}
+td,th{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{text-transform:uppercase;background:var(--tile)}td:first-child{color:var(--ink);font-weight:600}
+code{font:14px var(--mono);color:var(--a);overflow-wrap:anywhere}
+.bottom{justify-content:space-between;border-top:1px solid var(--line);margin:32px auto 0;padding-top:16px;max-width:860px}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{margin:12px 8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+#none{color:var(--muted);font-size:14px}.wire{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+@media(max-width:1130px){.tour{grid-template-columns:1fr}.info{padding:16px}.row{margin-top:10px}.info h2{margin:6px 0}}
+@media(max-width:760px){aside{width:auto;position:static;padding:12px 16px}.brand{margin:0 0 12px}.brand img{width:36px}.brand .ox{font-size:22px}aside footer{display:none}nav{display:flex;overflow:auto;margin:8px 0 0}nav a{flex-shrink:0;gap:5px;padding:6px 8px}main{margin:0;padding:20px 16px}body{font-size:15px}td,th{padding:8px 5px}.tools .right{margin:0}.tools button{padding:5px 8px}.intro{font-size:16px}}
+@media print{aside,.tools,.bottom,.row,.rack button{display:none}article[hidden],details>*{display:block}main{margin:0;padding:0}article{break-before:page}article:first-child{break-before:auto}.tour{display:block}.info{display:none}body{background:white}body,p,td,td:first-child,th,h1,h2,h3,strong,li,code,b,small,a,.intro,.eyebrow{color:black}.note,th{background:#eee}tr{break-inside:avoid}}
+.options{gap:12px 20px}
+.options [role=group]{display:flex;border:1px solid #44444a;border-radius:7px;overflow:hidden}
+.options button{border:0;border-radius:0;color:var(--muted)}
+.options button[aria-pressed=true]{color:#111113;background:var(--a);font-weight:600}
+.options button:focus-visible{outline:2px solid white;outline-offset:-3px}
+@media(max-width:480px){.options{gap:8px}.options .right{margin:0}.options button{font-size:13px;padding:7px}}
+#loss{margin:16px 0;padding:13px 15px;background:#231f1c;border-left:3px solid #ffb437}
+#loss p{margin:0 0 10px;font-size:15px}
+#loss .changes{display:flex;flex-wrap:wrap;gap:8px 20px}
+#loss a{color:var(--ink);font:14px/1.6 var(--mono)}
+#loss b,.zone b{background:#ffb437;color:#161310;display:inline-grid;place-items:center;border-radius:50%;width:21px;height:21px;font:bold 13px var(--mono)}
+#loss em{font-style:normal;color:#ffca71}
+.zone{display:none;pointer-events:none;position:absolute;border:2px solid #ffb437;box-shadow:0 0 0 1px #392400;border-radius:4px}
+.zone b{position:absolute;top:-11px;left:-9px;box-shadow:0 0 0 1px #392400}
+.lost .zone{display:block}
+.lost .zone:nth-last-child(2) b{left:auto;right:-7px}
+@media(max-width:650px){.zone b{width:15px;height:15px;font-size:10px;left:-4px;top:-7px}#loss .changes{display:grid;gap:5px}#loss a{font-size:12px}}
+@@modules_css@@
+</style>
+<aside>
+<a class="brand" href="#tour"><img src="@@logo@@" alt=""><div><small>SIGNAL CULT</small><span class="ox">link</span></div></a>
+<input id="search" type="search" aria-label="Search chapters" placeholder="Search chapters">
+<nav aria-label="Chapters"></nav><p id="none" hidden>No results. Try “gate” or “bar”.</p>
+<footer>MANUAL · EN<br>DEV @@version@@ · RACK 2<br>WINDOWS x64</footer>
+</aside>
+<main>
+<article id="tour" data-title="Panel tour">
+<div class="eyebrow">SIGNAL CULT LINK &nbsp; / &nbsp; @@version@@</div>
+<h1>Play together</h1>
+<p class="intro">Share tempo, triggers and control voltages across Rack instances. Explore the image, open the individual tours for <a href="#session">session</a>, <a href="#send">send</a> and <a href="#receive">receive</a>, or <a href="#start">set up your first connection</a>.</p>
+<div class="tools options">
+<a class="right" href="#live">Live checklist →</a></div>
+<div class="tour">
+<div class="rack"><img id="shot" alt="Rack 2.6.6 with session, send and receive"></div>
+<div class="info" aria-live="polite"><small id="module"></small><h2 id="control"></h2><p id="why"></p><a id="more"></a>
+<div class="row"><button id="prev" aria-label="Previous control">←</button><span id="counter"></span><button id="next" aria-label="Next control">→</button></div></div>
+</div>
+<section id="loss" hidden aria-live="polite">
+<p><strong>Keys left the session.</strong> Your LAN stays on and playback continues. Choose <strong>Connected</strong> to see the same rack before the disconnect.</p>
+<div class="changes">
+<a href="#tour" data-focus="5"><b>1</b> session · LINK 1 / RX 1 → <em>0 / 0</em></a>
+<a href="#tour" data-focus="12"><b>2</b> receive · Keys/Chords → <em>OFFLINE</em></a>
+<a href="#tour" data-focus="10"><b>3</b> send · +6.30 V → <em>0 V</em></a>
+</div></section>
+</article>
+<article id="start" data-title="Quick start">
+<div class="eyebrow">FIRST TEST</div><h1>From a steady beat to a shared signal</h1>
+<p class="intro">You can check the clock on one computer. To receive signals, you need a second Rack instance with its own artist ID.</p>
+<div class="note"><strong>Before connecting</strong><p>Use a trusted, isolated LAN. Compatible Link participants share tempo and transport. Anyone who can reach the server can read published signals without signing in. Check with the other musicians before testing RUN or RST.</p></div>
+<h2>1 &nbsp; Check the clock on your own</h2>
+<ol><li>Start VCV Rack. Right-click an empty area and search for <b>Signal Cult Link</b>. Add one <b>session</b> and one <b>send</b>.</li>
+<li>Click the large display on session, enter <b>Drums</b> and press Enter. Click the header display on send and name the bank <b>Rhythm</b>.</li>
+<li>Patch <b>PHASE</b> to send input 1 (CV) and <b>CLK</b> to input 2 (TRIG). Click <b>LAN OFF</b>, then press <b>RUN</b> once.</li>
+<li><b>ARMED</b> means the transport is waiting for the launch grid. At <b>PLAY</b>, the indicator moves through 16 beats. The voltage in row one rises and resets on each beat. Row two flashes every 500 ms at 120 BPM.</li></ol>
+<p><b>LINK 0 · RX 0</b> is normal when playing alone. A local send does not appear in the same instance’s source list. Press RUN to stop before the next test.</p>
+<h2>2 &nbsp; Connect another instance</h2>
+<ol><li>Open another Rack instance with the same plugin build, locally or on a second computer on the LAN. Use a separate patch with <b>session</b> and <b>receive</b>. Name this artist <b>Visuals</b>. If you copied a patch, <a href="#save">change its artist ID</a> first.</li>
+<li>Select <b>BAR</b> and click <b>LAN OFF</b>. With only these two instances connected, each should show <b>LINK 1</b> and <b>RX 1</b>.</li>
+<li>Click <b>ALL 8</b> on receive and choose <b>Drums → Rhythm</b>. Outputs 1 and 2 now carry the ramp and trigger. To assign just one output, click its row.</li>
+<li>Press RUN once on either instance. Both displays should show the same musical position. Click <b>M</b> on output 2. Only that output should fall to 0 V. Click <b>MUTE</b> to restore it.</li></ol>
+<p>When finished, stop the shared transport, then press and release RST. Choose <b>LAN ON → Disconnect LAN</b> to disconnect your own instance.</p>
+</article>
+<article id="session" data-title="session">
+<div class="eyebrow">14 HP · TRANSPORT</div><h1>session</h1>
+<p class="intro">Use one session per Rack instance. Select your launch grid before connecting. If a performance is already running, your patch joins automatically.</p>
+<h2>Start, stop and reset</h2>
+<p>The two left jacks accept triggers. A rising edge reaching 1 V acts like the round button to its right. <b>RUN</b> toggles the transport. Holding a gate high does not force playback to continue.</p>
+<table><thead><tr><th>Display</th><th>Local state</th><th>Press RUN to…</th></tr></thead><tbody>
+<tr><td>STOP</td><td>Clock and phase ramp are idle.</td><td>Request a shared start</td></tr>
+<tr><td>ARMED</td><td>Waiting for the launch boundary.</td><td>Cancel the pending start or stop the group</td></tr>
+<tr><td>PLAY</td><td>The local patch is running.</td><td>Stop everyone immediately</td></tr></tbody></table>
+<div class="note"><b>Joining mid-performance</b><p>Connect to the LAN and wait for PLAY. Pressing RUN again can stop everyone. To leave on your own, choose Disconnect LAN.</p></div>
+<p>During PLAY, <b>RST</b> returns everyone to 1.1.1 on the next beat that gives the network at least 50 ms of notice. If the upcoming beat is closer, the reset lands one beat later. When stopped, RST emits a reset pulse without starting playback.</p>
+<h2>Read the display</h2>
+<p><code>03.2.4</code> means phrase three, bar two, beat four. The 16 segments show the current phrase. Each bar has four quarter notes and each phrase has four bars. The tempo buttons change the shared tempo by one BPM per tap, from 20 to 300 BPM.</p>
+<table><thead><tr><th>LAUNCH</th><th>Entry point</th><th>Grid at 120 BPM</th></tr></thead><tbody>
+<tr><td>BEAT</td><td>Next quarter note</td><td>0.5 s</td></tr>
+<tr><td>BAR</td><td>Next bar, the default</td><td>2 s</td></tr>
+<tr><td>PHRASE</td><td>Next phrase</td><td>8 s</td></tr></tbody></table>
+<h2>Six outputs</h2>
+<p>Each pulse is 10 V for 1 ms. The clock and reset pulses arrive in the same processing frame at launch. Check how your sequencer handles simultaneous edges.</p>
+<table><thead><tr><th>Output</th><th>Signal</th><th>Example</th></tr></thead><tbody>
+<tr><td>CLK</td><td>One pulse per quarter note, 1 PPQN</td><td>External clock for Drift</td></tr>
+<tr><td>BAR</td><td>Beats 1, 5, 9 and 13 of each phrase</td><td>Accent each downbeat</td></tr>
+<tr><td>PHRASE</td><td>Beat 1 of every 16-beat phrase</td><td>Advance a scene</td></tr>
+<tr><td>RUN</td><td>10 V during PLAY, otherwise 0 V</td><td>Enable a gated process</td></tr>
+<tr><td>RST</td><td>Pulse on start, local entry and reset</td><td>Rewind a sequence</td></tr>
+<tr><td>PHASE</td><td>Ramp from 0 to just below 10 V per beat, otherwise 0 V</td><td>Animate movement on every beat</td></tr></tbody></table>
+<p>Right-click session to see remote SEND banks under <b>Online sources</b>. Choose <b>Link accent</b> to set one of six colors for all three modules. The patch stores the color with session.</p>
+</article>
+<article id="send" data-title="send">
+<div class="eyebrow">12 HP · EIGHT INPUTS</div><h1>send</h1>
+<p class="intro">Each send publishes eight monophonic signals. Use additional modules to group drums, melody and modulation separately.</p>
+<p>Click the top-right display to name the bank. Click beside an input to edit the channel name and type. Press Enter to apply names. The limit is 48 UTF-8 bytes. Long labels wrap to two lines. Hover to read the full name.</p>
+<table><thead><tr><th>Type</th><th>Input</th><th>Received signal</th></tr></thead><tbody>
+<tr><td><span class="wire" style="background:#00b56e"></span>CV</td><td>Envelope, LFO, velocity</td><td>Voltage including negative values</td></tr>
+<tr><td><span class="wire" style="background:#3695ef"></span>TRIG</td><td>Rising edge such as a kick hit</td><td>A new 1 ms pulse at 10 V per event</td></tr>
+<tr><td><span class="wire" style="background:#3695ef"></span>GATE</td><td>Rising and falling edges such as the start and end of a fill</td><td>0 or 10 V for the duration of the state</td></tr>
+<tr><td><span class="wire" style="background:#ffb437"></span>V/OCT</td><td>Pitch in volts per octave</td><td>Unsmoothed voltage without quantization</td></tr></tbody></table>
+<p>The default types repeat from input 5. Use GATE to hold a state or TRIG for a single hit. A polyphonic cable supplies only its first channel.</p>
+<h2>During a performance</h2>
+<p>An empty input shows <code>--</code>. CV and pitch show the voltage. GATE reads HIGH or LOW. A TRIG flash lasts about 120 ms so you can see short hits. The output pulse still lasts 1 ms.</p>
+<p>Renaming a bank preserves existing connections. Agree on type changes with the other artists first. Each change affects everyone receiving that channel.</p>
+</article>
+<article id="receive" data-title="receive">
+<div class="eyebrow">12 HP · EIGHT OUTPUTS</div><h1>receive</h1>
+<p class="intro">Combine drum triggers, synth pitch and a mixer envelope on one panel. Each output can use a different source.</p>
+<h2>Route one channel or an entire bank</h2>
+<ol><li>Click <b>Select source</b> or a channel name. Choose an artist, SEND bank and channel. Short IDs distinguish entries with matching names.</li>
+<li>To assign a bank, click <b>ALL 8</b> and select an artist and SEND. This replaces all eight routes on this receive. Existing mutes stay in place.</li>
+<li>Hover over a row to read the full source name. You can route one source to several outputs. Additional receive modules work independently.</li></ol>
+<table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>M</td><td>Output enabled. Click to force this jack to 0 V locally.</td></tr>
+<tr><td>MUTE</td><td>Output muted. Click again to restore it. Triggers received while muted are discarded.</td></tr>
+<tr><td>OFFLINE</td><td>The source is missing. The route stays assigned. The output goes to 0 V when the disconnect is detected.</td></tr>
+<tr><td>Disconnect</td><td>Clear the selected route. Under ALL 8 this clears every output on the module.</td></tr></tbody></table>
+<div class="note"><b>On V/OCT, 0 V is a pitch.</b><p>To silence a voice, mute its gate or audio path. A gate that remains high can return to 10 V immediately after reconnection.</p></div>
+<p>Choose “Disconnected” in the <a href="#tour">panel tour</a> to compare OFFLINE and MUTE.</p>
+</article>
+<article id="live" data-title="Live checklist">
+<div class="eyebrow">ON STAGE · THREE ARTISTS</div><h1>Drums, synth and visuals</h1>
+<p class="intro">The musicians publish events from their instruments. The visual artist renders the image locally and decides which signals drive the effects.</p>
+<h2>Example visual setup</h2>
+<p>On the Drums instance, name a send bank <b>Rhythm</b>. On Synth, create a bank called <b>Melody</b>. Select each source separately on the Visuals instance. Use an attenuator before the destination if the modulation range is too wide.</p>
+<table><thead><tr><th>Source</th><th>Type</th><th>Visual patch idea</th></tr></thead><tbody>
+<tr><td>Drums / Rhythm / Kick</td><td>TRIG</td><td>Trigger a short envelope and use it to modulate zoom in Transform.</td></tr>
+<tr><td>Drums / Rhythm / Fill</td><td>GATE</td><td>Use Blend to fade in a second layer during the fill.</td></tr>
+<tr><td>Synth / Melody / Root</td><td>V/OCT</td><td>Attenuate the pitch and patch it to hue in Color Synth.</td></tr>
+<tr><td>Synth / Melody / Velocity</td><td>CV</td><td>Vary the displacement in Warp with each note’s velocity.</td></tr>
+<tr><td>Local session / PHRASE</td><td>Pulse</td><td>Advance a scene sequencer every four bars.</td></tr></tbody></table>
+<h2>Before the show</h2>
+<ul><li>Use the same plugin build, one session per instance, distinct artist IDs and separate patches.</li>
+<li>Agree on who operates RUN, RST and tempo. One person starts the performance. Everyone else waits for PLAY.</li>
+<li>Connect to the LAN. With three participants and no other Link devices, each should see <b>LINK 2</b> and <b>RX 2</b>. Check source names in the menu.</li>
+<li>Test each route separately. For a held gate, check the falling edge too. Check the image on the actual projector.</li>
+<li>Rehearse leaving with Disconnect LAN and rejoining on PHRASE. Check alignment after the first bar.</li></ul>
+<h2>If the picture lags</h2>
+<p>At 24 fps a frame lasts about 41.7 ms. For predictable movement, use the local PHASE or BAR output. A brief TRIG can fall between video frames. Try an envelope with a 100 ms decay to make the hit visible. This version has no adjustable latency compensation.</p>
+</article>
+<article id="save" data-title="Save and copy">
+<div class="eyebrow">PATCHES · IDENTITIES</div><h1>Keep your connections</h1>
+<p class="intro">Each route stores an artist ID, a SEND ID and a channel number. You can change the display names at any time.</p>
+<h2>Resume a performance</h2>
+<p>Stop together before saving. Press and release RST, then save each patch separately. LAN and playback start off when you reopen the patch. The panels remember source names. Connect to restore signals and check the saved mutes.</p>
+<h2>Use one template on several computers</h2>
+<ol><li>Open the copy with LAN off.</li><li>Right-click session and select <b>New artist ID for copied patch</b>. Give the copy a distinct artist name and save it.</li><li>Connect the new instance. Select its sources again on the receiving computers. Keep the original artist ID unchanged.</li></ol>
+<p>Renaming an artist alone cannot resolve an ID conflict. A second connection claiming the same identity is ignored.</p>
+<h2>Replacing a source</h2>
+<p>Duplicating a send gives the copy its own ID. Deleting and recreating a send also creates a new source, even if the name matches. When a source disconnects temporarily, its route remains available offline.</p>
+<p>The first prototype saved only channel numbers. To migrate those patches, run the same current build on every computer. Select the sources again in receive and save each patch.</p>
+</article>
+<article id="help" data-title="Troubleshooting">
+<div class="eyebrow">DIAGNOSTICS</div><h1>Track down a missing signal</h1>
+<p class="intro">Start at the local input. Next check both counters on session, then check the destination jack.</p>
+<h2>The plugin is missing from the browser</h2>
+<p>Restart Rack after installation. Clear browser filters and search for <b>Signal Cult Link</b>. The Windows installation folder is <code>%LOCALAPPDATA%&#92;Rack2&#92;plugins-win-x64&#92;SignalCultLink</code>. It should contain plugin.dll, plugin.json and res. Check <code>%LOCALAPPDATA%&#92;Rack2&#92;log.txt</code> for loading errors.</p>
+<h2>Compare LINK and RX</h2>
+<table><thead><tr><th>Symptom</th><th>What to check</th></tr></thead><tbody>
+<tr><td>Both counters read 0</td><td>Is LAN ON at both ends? Are both computers on the same local network segment? Check that the network allows direct connections and multicast between participants.</td></tr>
+<tr><td>LINK exceeds RX</td><td>Other Link apps can share tempo. Check plugin versions, artist IDs, mDNS and whether Rack is reachable on the private LAN.</td></tr>
+<tr><td>RX is active but a source is missing</td><td>Has the other artist added a send? Look under Online sources on session. Your own instance does not appear there.</td></tr>
+<tr><td>Stuck on ARMED</td><td>At 60 BPM, PHRASE can take 16 seconds to reach the next boundary. Wait a full grid interval before pressing RUN again.</td></tr>
+<tr><td>Connected but reading 0 V</td><td>Check the cable at send, the channel, type and artist ID. Look for MUTE or OFFLINE. A TRIG pulse lasts just 1 ms.</td></tr>
+<tr><td>Wrong source after copying</td><td>Compare the short IDs and follow the <a href="#save">template instructions</a>.</td></tr></tbody></table>
+<p>Review the Rack firewall rules with your network administrator. Use a trusted private network. You do not need to forward ports to the internet.</p>
+</article>
+<article id="tech" data-title="Technical limits">
+<div class="eyebrow">DEVELOPMENT BUILD · @@version@@</div><h1>What travels over the network</h1>
+<p>Signal Cult Link is a standalone Rack plugin for Windows x64, tested locally with Rack Free 2.6.6. Its internal version is <b>@@version@@</b>. The manifest uses <b>@@abi@@</b> for Rack 2 compatibility.</p>
+<ul><li><b>Ableton Link Arrangement Sync</b> shares tempo, transport and musical position. Each instance generates its own clock and polls position roughly every millisecond.</li>
+<li><b>mDNS and DNS-SD</b> discover OSCQuery services through <code>_oscjson._tcp.local.</code>. The directory is available over HTTP. Each participant uses LISTEN to subscribe to all eight channels of every remote SEND. WebSockets carry binary OSC messages.</li>
+<li>OSC addresses run from <code>/&lt;send-id&gt;/1</code> through <code>/&lt;send-id&gt;/8</code>. <code>SC_ARTIST_ID</code> and <code>SC_SIGNAL</code> extend the metadata. <code>/rev</code> reports directory changes and serves as a heartbeat.</li></ul>
+<h2>Prototype limits</h2>
+<p>Each instance accepts up to eight remote connections. Tests covered three local participants. Tests on two physical computers, a load test with eight peers and end-to-end latency measurements are still pending.</p>
+<p>CV and pitch updates are at least 8 ms apart, with no interpolation. The plugin counts triggers and gate edges. Their original spacing can change. If the heartbeat stops, disconnect detection takes about one second. The plugin does not stream audio or video.</p>
+<p>The server opens a dynamic port on all IPv4 interfaces. Connections are unencrypted and unauthenticated. IDs identify routing targets. There are no separate private rooms on the same LAN.</p>
+<h2>About this manual</h2>
+<p>The screenshots come from the local Rack test host. You can copy this single file and open it offline. The panel tour illustrates the controls without operating your running Rack instance. Press Ctrl+P to print all chapters.</p>
+<details><summary>Font license · Oxanium</summary><pre>@@ofl@@</pre></details>
+</article>
+<div class="bottom"><a id="back"></a><a id="forward"></a></div>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const pages=[...document.querySelectorAll('article')];
+const links=pages.map((p,i)=>{
+ const a=document.createElement('a');a.href='#'+p.id;
+ a.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+p.dataset.title;
+ $('nav').append(a);return a;
+});
+function showPage(){
+ const index=Math.max(0,pages.findIndex(p=>p.id===location.hash.slice(1)));
+ pages.forEach((p,i)=>{p.hidden=i!==index;links[i].classList.toggle('active',i===index);
+ if(index===i)links[i].setAttribute('aria-current','page');else links[i].removeAttribute('aria-current')});
+ document.title=pages[index].dataset.title+' · Signal Cult Link';
+ for(const [a,step] of [[$('#back'),-1],[$('#forward'),1]]){
+  const page=pages[index+step];a.hidden=!page;
+  if(page){a.href='#'+page.id;a.textContent=step<0?'← '+page.dataset.title:page.dataset.title+' →'}
+ }
+ window.scrollTo(0,0);
+ $('nav').scrollLeft=Math.max(0,links[index].offsetLeft-30);
+}
+window.addEventListener('hashchange',showPage);
+$('#search').oninput=e=>{
+ const q=e.target.value.trim().toLowerCase();
+ pages.forEach((p,i)=>links[i].hidden=!(p.dataset.title+' '+p.textContent).toLowerCase().includes(q));
+ $('#none').hidden=links.some(l=>!l.hidden);
+};
+$('#search').onkeydown=e=>{
+ if(e.key==='Escape'){e.target.value='';e.target.oninput(e)}
+ if(e.key==='Enter')links.find(l=>!l.hidden)?.click();
+};
+const photos={connected:{dark:'@@dark@@',light:'@@light@@'},disconnected:{dark:'@@offline-dark@@',light:'@@offline@@'}};
+const view={theme:'dark',peer:'connected'};
+function picture(){
+ const offline=view.peer==='disconnected';
+ $('#shot').src=photos[view.peer][view.theme];
+ $('#shot').alt=offline?'Keys has left. LINK and RX read zero. Three receive channels are offline and send input 5 reads zero volts.':'Connected Rack session with Keys. LINK and RX both read one.';
+ $('#loss').hidden=!offline;
+ $('.rack').classList.toggle('lost',offline);
+ select(current);
+}
+function panelOptions(root,state,onChange){
+ const tools=root.querySelector('.tools.options');
+ tools.insertAdjacentHTML('afterbegin',`
+<div role="group" aria-label="Panel theme"><button data-theme="dark" aria-pressed="true">Dark</button><button data-theme="light" aria-pressed="false">Light</button></div>
+<div role="group" aria-label="Peer connection"><button data-peer="connected" aria-pressed="true">Connected</button><button data-peer="disconnected" aria-pressed="false">Disconnected</button></div>
+`);
+ for(const key of ['theme','peer']){
+  const group=tools.querySelectorAll('[data-'+key+']');
+  group.forEach(button=>button.onclick=()=>{
+   state[key]=button.dataset[key];
+   group.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   onChange(key);
+  });
+ }
+}
+panelOptions($('#tour'),view,key=>{
+ if(key==='peer' && view.peer==='disconnected' && !changes[current])current=5;
+ picture();
+});
+const points=[
+ ['session',130,9,66,25,'Connect to the LAN','In Rack, click LAN OFF to join the local group. LAN ON opens the disconnect action. The button shows whether networking is enabled locally. The counters below show active connections.'],
+ ['session',7,47,196,69,'Tempo and position','The display shows BPM, phrase, bar and beat. Each of the 16 segments represents one quarter note. Click the display to edit your artist name.'],
+ ['session',7,123,106,76,'RUN and RST','Both buttons affect the shared performance. The jacks on the left accept triggers. When joining mid-performance, wait for PLAY after connecting.'],
+ ['session',7,199,106,56,'Change tempo','Tap the left button to lower the shared tempo by one BPM or the right button to raise it by one BPM.'],
+ ['session',7,255,106,58,'Choose a launch grid','Select BEAT, BAR or PHRASE before joining. The image shows BAR. Local playback starts on a bar boundary.'],
+ ['session',7,313,106,38,'Check participants','LINK counts other Link peers. RX counts connections to remote OSCQuery sources. Choose Disconnected above to see how the counters change.'],
+ ['session',119,123,84,228,'Local outputs','The top three jacks pulse on each beat, bar and phrase. Below them are the RUN gate, reset and phase ramp. The green cable carries PHASE to the first SEND input.'],
+ ['send',300,9,76,25,'Name a bank','This SEND is called Rhythm. Choose short names the other artists will recognize. Click the display to edit the name.'],
+ ['send',217,47,166,38,'Send a voltage','Row one shows the local phase ramp in volts. The reading follows the input. Click the row to edit its name or signal type.'],
+ ['send',217,85,166,38,'Send a trigger','The blue cable connects CLK to Kick accent. READY appears between triggers. The dot flashes on each rising edge.'],
+ ['send',217,199,166,38,'Check a signal','This input receives output 3 from RECEIVE. It reads 6.30 V while connected and falls to 0 V when the source leaves. Switch views above to compare.'],
+ ['receive',505,9,52,25,'Route all eight','ALL 8 maps every channel in a bank in order. This replaces any individual routes you selected earlier.'],
+ ['receive',397,47,99,38,'Select a source','Click the row and choose an artist, SEND bank and channel. Here, Filter envelope comes from the Chords bank shared by Keys.'],
+ ['receive',496,86,25,36,'Mute locally','Output 2 is muted. Click MUTE to restore it. Other outputs and other participants are unaffected.'],
+ ['receive',397,161,99,38,'Add another source','Select source marks an unassigned output. You can use this row for a channel from another artist.']
+];
+let current=0;
+const buttons=points.map(([mod,x,y,w,h,title],i)=>{
+ const b=document.createElement('button');b.title=mod+' · '+title;b.setAttribute('aria-label',b.title);
+ Object.assign(b.style,{left:x/570*100+'%',top:y/380*100+'%',width:w/570*100+'%',height:h/380*100+'%'});
+ b.onclick=()=>select(i);$('.rack').append(b);return b;
+});
+const changes={
+ 5:['The other artist left','LINK and RX both dropped from 1 to 0. LAN ON means your local instance is still listening. PLAY and the moving beat strip show that the local clock is still running.'],
+ 12:['Three routes went offline','Filter envelope, Arpeggio and Velocity still point to Keys / Chords. OFFLINE means the source is missing. MUTE on Arpeggio is a separate local setting that was already active before Keys left.'],
+ 10:['The voltage fell to zero','Follow the green cable from receive output 3 to send input 5. Velocity supplied 6.30 V before Keys left. The input now reads 0 V, even though the cable is still connected.']
+};
+const zones=[[8,314,103,36],[397,48,165,111],[218,199,164,37]].map(([x,y,w,h],i)=>{
+ const z=document.createElement('span');z.className='zone';z.setAttribute('aria-hidden','true');
+ z.innerHTML='<b>'+(i+1)+'</b>';
+ Object.assign(z.style,{left:x/570*100+'%',top:y/380*100+'%',width:w/570*100+'%',height:h/380*100+'%'});
+ $('.rack').append(z);return z;
+});
+document.querySelectorAll('#loss a').forEach(a=>a.onclick=e=>{
+ e.preventDefault();select(Number(a.dataset.focus));
+});
+function select(n){
+ current=(n+points.length)%points.length;
+ const [mod,,,,,normalTitle,normalText]=points[current];
+ const [title,text]=(!$('#loss').hidden && changes[current]) || [normalTitle,normalText];
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+ $('#module').textContent=mod.toUpperCase();$('#control').textContent=title;$('#why').textContent=text;
+ $('#counter').textContent=(current+1)+' / '+points.length;
+ $('#more').href='#'+mod;$('#more').textContent='Read about '+mod+' →';
+}
+$('#prev').onclick=()=>select(current-1);$('#next').onclick=()=>select(current+1);
+@@modules_js@@
+picture();showPage();
+</script>
+</html>

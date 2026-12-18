@@ -1,0 +1,9 @@
+[submodule "dep/link"]
+	path = dep/link
+	url = https://github.com/Ableton/link.git
+[submodule "dep/mdns"]
+	path = dep/mdns
+	url = https://github.com/mjansson/mdns.git
+[submodule "dep/http"]
+	path = dep/http
+	url = https://github.com/yhirose/cpp-httplib.git

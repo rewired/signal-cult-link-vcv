@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="380" viewBox="0 0 180 380">
+  <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#242425"/><stop offset="1" stop-color="#181819"/></linearGradient></defs>
+  <rect x=".5" y=".5" width="179" height="379" fill="url(#face)" stroke="#111112"/>
+  <path d="M1 1H179V41H1Z M1 356H179V379H1Z" fill="#252527"/>
+  <path d="M1 41.5H179 M1 355.5H179" fill="none" stroke="#111112" stroke-width=".75"/>
+  <rect x="7" y="47" width="166" height="304" rx="5" fill="#19191A"/>
+  <rect x='9' y='49' width='39' height='300' rx='5' fill='#1D1D1F'/>
+  <path d='M51 85H166' stroke='#363638' stroke-width='.5'/>
+  <path d='M51 123H166' stroke='#363638' stroke-width='.5'/>
+  <path d='M51 161H166' stroke='#363638' stroke-width='.5'/>
+  <path d='M51 199H166' stroke='#363638' stroke-width='.5'/>
+  <path d='M51 237H166' stroke='#363638' stroke-width='.5'/>
+  <path d='M51 275H166' stroke='#363638' stroke-width='.5'/>
+  <path d='M51 313H166' stroke='#363638' stroke-width='.5'/>
+</svg>
