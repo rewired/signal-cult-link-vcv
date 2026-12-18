@@ -1,28 +1,29 @@
 # Signal Cult Link · 0.0.0
 
+**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.0)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.0). Download the
-[preview and offline manual](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.0).
+version with the Rack ABI major (2.0.0.0).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Use only a trusted, isolated LAN. Testing so far covers
 multiple local processes on one computer.
 
 ## Live panels
 
-![Dark panels running in Rack](docs/dark.png)
+[![Dark panels running in Rack](docs/dark.png)](https://rewired.github.io/signal-cult-link-vcv/#tour)
 
 [Light theme](docs/light.png) · [Disconnected source](docs/offline.png)
 
-- SESSION (14 HP) — Click LAN OFF to connect. LAN ON opens a disconnect
+- [SESSION](https://rewired.github.io/signal-cult-link-vcv/#session) (14 HP) — Click LAN OFF to connect. LAN ON opens a disconnect
   action. Click the display to rename the artist. The sixteen segments track
   the current beat, grouped into four bars. LINK counts other Link peers.
   RX counts inbound OSCQuery subscriptions to remote artists. Choose Link
   accent from the SESSION context menu to set all three panels. The six colors
   follow the Rack theme and the selection is saved with SESSION.
-- SEND (12 HP) — Click the header display to name the bank. Click a row to
+- [SEND](https://rewired.github.io/signal-cult-link-vcv/#send) (12 HP) — Click the header display to name the bank. Click a row to
   edit its name or signal type. Connected inputs display volts, gate state
   or trigger activity. A short flash holds a trigger visible for 120 ms.
-- RECEIVE (12 HP) — Click a row to select artist, SEND and channel. ALL 8
+- [RECEIVE](https://rewired.github.io/signal-cult-link-vcv/#receive) (12 HP) — Click a row to select artist, SEND and channel. ALL 8
   assigns a complete bank. Hover for full names. M locally forces one output
   to zero volts until MUTE is clicked again. Other listeners keep receiving.
   Muting a pitch signal sets pitch to 0 V and does not silence the oscillator.

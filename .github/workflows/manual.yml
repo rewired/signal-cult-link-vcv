@@ -1,0 +1,46 @@
+name: Publish Link manual
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'res/brand/**'
+      - 'plugin.json'
+      - '.github/workflows/manual.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the standalone manual
+        run: |
+          python3 docs/build.py
+          mkdir _site
+          cp "Signal Cult Link.html" _site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

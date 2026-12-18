@@ -8,6 +8,8 @@ Signal Cult Link lets performers share transport and control signals across VCV 
 
 Close Rack and put **SignalCultLink-2.0.0.0-win-x64.vcvplugin** in `%LOCALAPPDATA%\Rack2\plugins-win-x64`. Restart Rack. The leading 2 in the package version identifies Rack 2. The project version is **0.0.0**.
 
+[Open the interactive manual](https://rewired.github.io/signal-cult-link-vcv/) or jump to [session](https://rewired.github.io/signal-cult-link-vcv/#session), [send](https://rewired.github.io/signal-cult-link-vcv/#send) or [receive](https://rewired.github.io/signal-cult-link-vcv/#receive).
+
 The plugin includes the offline English manual. You can also download **Signal-Cult-Link.html** separately and open it in your browser. Compare Connected and Disconnected in both themes in the overview and all three module chapters.
 
 ### Before a live session

@@ -6,10 +6,10 @@
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
   "sourceUrl": "https://github.com/rewired/signal-cult-link-vcv",
-  "manualUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.0/Signal-Cult-Link.html",
+  "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/",
   "modules": [
-    {"slug":"Session","name":"Session","tags":["Clock generator"]},
-    {"slug":"Send","name":"Send","tags":["External"]},
-    {"slug":"Receive","name":"Receive","tags":["External"]}
+    {"slug":"Session","name":"Session","tags":["Clock generator"],"manualUrl":"https://rewired.github.io/signal-cult-link-vcv/#session"},
+    {"slug":"Send","name":"Send","tags":["External"],"manualUrl":"https://rewired.github.io/signal-cult-link-vcv/#send"},
+    {"slug":"Receive","name":"Receive","tags":["External"],"manualUrl":"https://rewired.github.io/signal-cult-link-vcv/#receive"}
   ]
 }
