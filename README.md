@@ -1,5 +1,7 @@
 # Signal Cult Link · 0.0.0
 
+[← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
+
 **[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.0)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal

@@ -5,7 +5,7 @@
 <title>Signal Cult Link · Manual</title>
 <style>
 @font-face{font-family:Ox;src:url("@@font@@")}
-:root{color-scheme:dark;--a:#20e6c1;--bg:#111113;--tile:#1c1c20;--line:#353539;--ink:#f3f3ef;--muted:#b5b5bb;--mono:Consolas,monospace}
+:root{color-scheme:dark;--a:#6491ff;--bg:#111113;--tile:#1c1c20;--line:#353539;--ink:#f3f3ef;--muted:#b5b5bb;--mono:Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",sans-serif}
 button,input,select{font:inherit;color:inherit;background:#202024;border:1px solid #44444a;border-radius:6px;padding:8px 12px}
@@ -37,7 +37,7 @@ article[hidden],nav a[hidden]{display:none}
 .rack{position:relative;overflow:hidden;aspect-ratio:1140/760;border-radius:6px;background:#252527}
 .rack img{width:112.281%;position:absolute;left:-6.14%;top:-14.47%;display:block}
 .rack button{position:absolute;background:transparent;border:2px solid transparent;padding:0;border-radius:5px}
-.rack button:hover,.rack button[aria-pressed=true],.rack button:focus-visible{border-color:var(--a);background:#20e6c112;outline-offset:-3px}
+.rack button:hover,.rack button[aria-pressed=true],.rack button:focus-visible{border-color:var(--a);background:#6491ff12;outline-offset:-3px}
 .info{padding:20px;background:var(--tile);border-top:2px solid var(--a);border-radius:4px}
 .info h2{margin:12px 0;font-size:23px}.info p{font-size:15px}.info a{font-size:14px}
 .row{margin-top:20px}.row span{color:var(--muted);font:13px var(--mono);margin:auto}
@@ -73,7 +73,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 </style>
 <aside>
 <a class="brand" href="#tour"><img src="@@logo@@" alt=""><div><small>SIGNAL CULT</small><span class="ox">link</span></div></a>
-<input id="search" type="search" aria-label="Search chapters" placeholder="Search chapters">
+<div style="margin-bottom:12px"><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a></div><input id="search" type="search" aria-label="Search chapters" placeholder="Search chapters">
 <nav aria-label="Chapters"></nav><p id="none" hidden>No results. Try “gate” or “bar”.</p>
 <footer>MANUAL · EN<br>DEV @@version@@ · RACK 2<br>WINDOWS x64</footer>
 </aside>
