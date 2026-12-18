@@ -70,6 +70,16 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 .lost .zone:nth-last-child(2) b{left:auto;right:-7px}
 @media(max-width:650px){.zone b{width:15px;height:15px;font-size:10px;left:-4px;top:-7px}#loss .changes{display:grid;gap:5px}#loss a{font-size:12px}}
 @@modules_css@@
+:root{--entry:#91afff}
+.setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
+.setup summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:revert;display:list-item}
+.setup summary,.setup a,.begin a{color:var(--entry)}
+.setup a,.begin a{text-decoration:underline;text-underline-offset:3px}
+.setup ol{max-width:76ch;padding-left:22px;margin:0 0 16px}
+.setup li{margin:6px 0}
+.begin{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;font-size:15px;font-weight:600;margin:16px 0}
+.begin a:first-child{padding:9px 14px;background:var(--entry);color:#101115;border-radius:6px;text-decoration:none}
+.begin a:hover{text-decoration:underline}
 </style>
 <aside>
 <a class="brand" href="#tour"><img src="@@logo@@" alt=""><div><small>SIGNAL CULT</small><span class="ox">link</span></div></a>
@@ -80,10 +90,22 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <main>
 <article id="tour" data-title="Panel tour">
 <div class="eyebrow">SIGNAL CULT LINK &nbsp; / &nbsp; @@version@@</div>
-<h1>Play together</h1>
-<p class="intro">Share tempo, triggers and control voltages across Rack instances. Explore the image, open the individual tours for <a href="#session">session</a>, <a href="#send">send</a> and <a href="#receive">receive</a>, or <a href="#start">set up your first connection</a>.</p>
-<div class="tools options">
-<a class="right" href="#live">Live checklist →</a></div>
+<h1>Play together on separate computers.</h1>
+<p class="intro">Signal Cult Link keeps two VCV Rack 2 sessions in time. Play drums in one and make a picture flash on each kick in the other. Link shares tempo, start and stop commands, and control signals. Audio and video stay on their own machines.</p>
+<p>Try the panel below in your browser. Choose <b>Disconnected</b> to see what happens when a player leaves, then <b>Connected</b> to bring them back. This demo uses no network connection between players.</p>
+<div class="begin"><a href="#start">Test the clock on one computer →</a><a href="#live">Live checklist →</a></div>
+<details class="setup">
+<summary>Install Signal Cult Link · Windows x64</summary>
+<ol>
+<li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
+<li>Open <a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1">Signal Cult Link downloads</a>. Under Assets, choose the file ending in <b>win-x64.vcvplugin</b>. Leave it packed.</li>
+<li>In Rack, choose <b>Help → Open user folder</b>. Quit Rack and copy the file into <b>plugins-win-x64</b> in that folder.</li>
+<li>Restart Rack, right-click an empty space and search for <b>Signal Cult Link</b>. Start with session and send. Use the same preview build on both computers.</li>
+</ol>
+</details>
+<h2>Follow a signal</h2>
+<p><a href="#session">session</a> sets the beat. <a href="#send">send</a> shares up to eight signals, and <a href="#receive">receive</a> brings them into another patch. Use only a trusted, isolated local network.</p>
+<div class="tools options"></div>
 <div class="tour">
 <div class="rack"><img id="shot" alt="Rack 2.6.6 with session, send and receive"></div>
 <div class="info" aria-live="polite"><small id="module"></small><h2 id="control"></h2><p id="why"></p><a id="more"></a>
@@ -99,7 +121,16 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 </article>
 <article id="start" data-title="Quick start">
 <div class="eyebrow">FIRST TEST</div><h1>From a steady beat to a shared signal</h1>
-<p class="intro">You can check the clock on one computer. To receive signals, you need a second Rack instance with its own artist ID.</p>
+<p class="intro">Check the beat on one computer first. To receive signals, open a second copy of Rack with its own artist ID, on the same computer or another one.</p>
+<details class="setup">
+<summary>Install Signal Cult Link · Windows x64</summary>
+<ol>
+<li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
+<li>Open <a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1">Signal Cult Link downloads</a>. Under Assets, choose the file ending in <b>win-x64.vcvplugin</b>. Leave it packed.</li>
+<li>In Rack, choose <b>Help → Open user folder</b>. Quit Rack and copy the file into <b>plugins-win-x64</b> in that folder.</li>
+<li>Restart Rack, right-click an empty space and search for <b>Signal Cult Link</b>. Start with session and send. Use the same preview build on both computers.</li>
+</ol>
+</details>
 <div class="note"><strong>Before connecting</strong><p>Use a trusted, isolated LAN. Compatible Link participants share tempo and transport. Anyone who can reach the server can read published signals without signing in. Check with the other musicians before testing RUN or RST.</p></div>
 <h2>1 &nbsp; Check the clock on your own</h2>
 <ol><li>Start VCV Rack. Right-click an empty area and search for <b>Signal Cult Link</b>. Add one <b>session</b> and one <b>send</b>.</li>

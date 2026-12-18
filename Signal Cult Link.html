@@ -99,6 +99,16 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 @media(max-width:980px){.walk .layout,.walk.large .layout{grid-template-columns:minmax(0,1fr);gap:12px}.walk .viewport{max-height:65vh}.walk .info{padding:14px}.walk .info h2{margin:6px 0}.walk .tools button{font-size:13px}}
 @media print{.walk .viewport,.walk.large .viewport{max-height:none;overflow:visible}.walk .rail,.walk.large .rail{width:100%}.walk .mark,.walk .index{display:none}.walk .layout,.walk.large .layout{display:block;width:65%;margin:auto}}
 
+:root{--entry:#91afff}
+.setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
+.setup summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:revert;display:list-item}
+.setup summary,.setup a,.begin a{color:var(--entry)}
+.setup a,.begin a{text-decoration:underline;text-underline-offset:3px}
+.setup ol{max-width:76ch;padding-left:22px;margin:0 0 16px}
+.setup li{margin:6px 0}
+.begin{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;font-size:15px;font-weight:600;margin:16px 0}
+.begin a:first-child{padding:9px 14px;background:var(--entry);color:#101115;border-radius:6px;text-decoration:none}
+.begin a:hover{text-decoration:underline}
 </style>
 <aside>
 <a class="brand" href="#tour"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iU2lnbmFsIEN1bHQiPjx0aXRsZT5TaWduYWwgQ3VsdDwvdGl0bGU+PHBhdGggZmlsbD0iI0Y0RjNFRiIgZD0iTTMyIDE3LjY3VjM1LjY4QzI4Ljg3IDM5LjYxIDI3IDQ0LjU5IDI3IDUwQzI3IDU1LjQxIDI4Ljg3IDYwLjM5IDMyIDY0LjMyVjgyLjMzQzIwLjY3IDc2LjAxIDEzIDYzLjkgMTMgNTBDMTMgMzYuMSAyMC42NyAyMy45OSAzMiAxNy42N1pNODcgNTBDODcgNjMuOSA3OS4zMyA3Ni4wMSA2OCA4Mi4zM1Y2NC4zMkM3MS4xMyA2MC4zOSA3MyA1NS40MSA3MyA1MEM3MyA0NC41OSA3MS4xMyAzOS42MSA2OCAzNS42OFYxNy42N0M3OS4zMyAyMy45OSA4NyAzNi4xIDg3IDUwWiIvPjxwYXRoIGZpbGw9IiNFNTMzNEIiIGQ9Ik01NyA4VjMxLjI2QzU0LjgyIDMwLjQ1IDUyLjQ2IDMwIDUwIDMwQzQ3LjU0IDMwIDQ1LjE4IDMwLjQ1IDQzIDMxLjI2VjhRNDMgNy4zMSA0My4xMyA2LjYzUTQzLjI3IDUuOTYgNDMuNTMgNS4zMlE0My44IDQuNjggNDQuMTggNC4xMVE0NC41NiAzLjU0IDQ1LjA1IDMuMDVRNDUuNTQgMi41NiA0Ni4xMSAyLjE4UTQ2LjY4IDEuOCA0Ny4zMiAxLjUzUTQ3Ljk2IDEuMjcgNDguNjMgMS4xM1E0OS4zMSAxIDUwIDFRNTAuNjkgMSA1MS4zNyAxLjEzUTUyLjA0IDEuMjcgNTIuNjggMS41M1E1My4zMiAxLjggNTMuODkgMi4xOFE1NC40NiAyLjU2IDU0Ljk1IDMuMDVRNTUuNDQgMy41NCA1NS44MiA0LjExUTU2LjIgNC42OCA1Ni40NyA1LjMyUTU2LjczIDUuOTYgNTYuODcgNi42M1E1NyA3LjMxIDU3IDhaTTU3IDY4Ljc0VjkyUTU3IDkyLjY5IDU2Ljg3IDkzLjM3UTU2LjczIDk0LjA0IDU2LjQ3IDk0LjY4UTU2LjIgOTUuMzIgNTUuODIgOTUuODlRNTUuNDQgOTYuNDYgNTQuOTUgOTYuOTVRNTQuNDYgOTcuNDQgNTMuODkgOTcuODJRNTMuMzIgOTguMiA1Mi42OCA5OC40N1E1Mi4wNCA5OC43MyA1MS4zNyA5OC44N1E1MC42OSA5OSA1MCA5OVE0OS4zMSA5OSA0OC42MyA5OC44N1E0Ny45NiA5OC43MyA0Ny4zMiA5OC40N1E0Ni42OCA5OC4yIDQ2LjExIDk3LjgyUTQ1LjU0IDk3LjQ0IDQ1LjA1IDk2Ljk1UTQ0LjU2IDk2LjQ2IDQ0LjE4IDk1Ljg5UTQzLjggOTUuMzIgNDMuNTMgOTQuNjhRNDMuMjcgOTQuMDQgNDMuMTMgOTMuMzdRNDMgOTIuNjkgNDMgOTJWNjguNzRDNDUuMTggNjkuNTUgNDcuNTQgNzAgNTAgNzBDNTIuNDYgNzAgNTQuODIgNjkuNTUgNTcgNjguNzRaTTYwIDUwQzYwIDU1LjUyIDU1LjUyIDYwIDUwIDYwQzQ0LjQ4IDYwIDQwIDU1LjUyIDQwIDUwQzQwIDQ0LjQ4IDQ0LjQ4IDQwIDUwIDQwQzU1LjUyIDQwIDYwIDQ0LjQ4IDYwIDUwWiIvPjwvc3ZnPgo=" alt=""><div><small>SIGNAL CULT</small><span class="ox">link</span></div></a>
@@ -109,10 +119,22 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <main>
 <article id="tour" data-title="Panel tour">
 <div class="eyebrow">SIGNAL CULT LINK &nbsp; / &nbsp; 0.0.1</div>
-<h1>Play together</h1>
-<p class="intro">Share tempo, triggers and control voltages across Rack instances. Explore the image, open the individual tours for <a href="#session">session</a>, <a href="#send">send</a> and <a href="#receive">receive</a>, or <a href="#start">set up your first connection</a>.</p>
-<div class="tools options">
-<a class="right" href="#live">Live checklist →</a></div>
+<h1>Play together on separate computers.</h1>
+<p class="intro">Signal Cult Link keeps two VCV Rack 2 sessions in time. Play drums in one and make a picture flash on each kick in the other. Link shares tempo, start and stop commands, and control signals. Audio and video stay on their own machines.</p>
+<p>Try the panel below in your browser. Choose <b>Disconnected</b> to see what happens when a player leaves, then <b>Connected</b> to bring them back. This demo uses no network connection between players.</p>
+<div class="begin"><a href="#start">Test the clock on one computer →</a><a href="#live">Live checklist →</a></div>
+<details class="setup">
+<summary>Install Signal Cult Link · Windows x64</summary>
+<ol>
+<li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
+<li>Open <a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1">Signal Cult Link downloads</a>. Under Assets, choose the file ending in <b>win-x64.vcvplugin</b>. Leave it packed.</li>
+<li>In Rack, choose <b>Help → Open user folder</b>. Quit Rack and copy the file into <b>plugins-win-x64</b> in that folder.</li>
+<li>Restart Rack, right-click an empty space and search for <b>Signal Cult Link</b>. Start with session and send. Use the same preview build on both computers.</li>
+</ol>
+</details>
+<h2>Follow a signal</h2>
+<p><a href="#session">session</a> sets the beat. <a href="#send">send</a> shares up to eight signals, and <a href="#receive">receive</a> brings them into another patch. Use only a trusted, isolated local network.</p>
+<div class="tools options"></div>
 <div class="tour">
 <div class="rack"><img id="shot" alt="Rack 2.6.6 with session, send and receive"></div>
 <div class="info" aria-live="polite"><small id="module"></small><h2 id="control"></h2><p id="why"></p><a id="more"></a>
@@ -128,7 +150,16 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 </article>
 <article id="start" data-title="Quick start">
 <div class="eyebrow">FIRST TEST</div><h1>From a steady beat to a shared signal</h1>
-<p class="intro">You can check the clock on one computer. To receive signals, you need a second Rack instance with its own artist ID.</p>
+<p class="intro">Check the beat on one computer first. To receive signals, open a second copy of Rack with its own artist ID, on the same computer or another one.</p>
+<details class="setup">
+<summary>Install Signal Cult Link · Windows x64</summary>
+<ol>
+<li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
+<li>Open <a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1">Signal Cult Link downloads</a>. Under Assets, choose the file ending in <b>win-x64.vcvplugin</b>. Leave it packed.</li>
+<li>In Rack, choose <b>Help → Open user folder</b>. Quit Rack and copy the file into <b>plugins-win-x64</b> in that folder.</li>
+<li>Restart Rack, right-click an empty space and search for <b>Signal Cult Link</b>. Start with session and send. Use the same preview build on both computers.</li>
+</ol>
+</details>
 <div class="note"><strong>Before connecting</strong><p>Use a trusted, isolated LAN. Compatible Link participants share tempo and transport. Anyone who can reach the server can read published signals without signing in. Check with the other musicians before testing RUN or RST.</p></div>
 <h2>1 &nbsp; Check the clock on your own</h2>
 <ol><li>Start VCV Rack. Right-click an empty area and search for <b>Signal Cult Link</b>. Add one <b>session</b> and one <b>send</b>.</li>
