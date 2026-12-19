@@ -1,4 +1,4 @@
-/* Link manual small callout & cable-swatch helpers */
+/* Link manual callouts, cable swatches, and Connected/Disconnected warning overlays */
 .setup{margin:14px 0 24px;border-block:1px solid var(--sc-line);padding:0;overflow-wrap:anywhere}
 .setup summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--a-text)}
 .setup ol{max-width:74ch;padding-left:22px;margin:0 0 16px}
@@ -10,3 +10,90 @@
 table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--sc-line);vertical-align:top}
 th{color:var(--sc-muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+
+/* Disconnected warning banner on #tour */
+.sc-loss{
+  margin:14px 0 18px;
+  padding:13px 16px;
+  background:#231f1c;
+  border:1px solid #4d3b22;
+  border-left:3px solid #ffb437;
+  border-radius:0 8px 8px 0;
+}
+.sc-loss p{margin:0 0 10px;font-size:15px;color:#f3f3ef}
+.sc-loss .sc-changes{display:flex;flex-wrap:wrap;gap:8px 20px}
+.sc-loss a{
+  color:#f3f3ef;
+  font:13.5px/1.6 Consolas,monospace;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+}
+.sc-loss a:hover{text-decoration:underline}
+.sc-loss b,.sc-zone b{
+  background:#ffb437;
+  color:#161310;
+  display:inline-grid;
+  place-items:center;
+  border-radius:50%;
+  width:21px;
+  height:21px;
+  font:bold 12px/1 Consolas,monospace;
+  flex:none;
+}
+.sc-loss em{font-style:normal;color:#ffca71;font-weight:600}
+
+/* Amber highlight zones on #tour when Disconnected */
+.sc-zone{
+  display:none;
+  pointer-events:none;
+  position:absolute;
+  border:2px solid #ffb437;
+  box-shadow:0 0 0 1px #392400, 0 0 12px rgba(255,180,55,0.22);
+  border-radius:5px;
+  z-index:3;
+}
+.sc-zone b{
+  position:absolute;
+  top:-10px;
+  right:-10px;
+  box-shadow:0 0 0 1.5px #392400;
+}
+.figure.sc-lost:not(.sc-pins-hidden) .sc-zone{display:block}
+.figure.sc-lost .hot:not(:hover) .pin{opacity:0;pointer-events:none}
+.figure.sc-lost .hot:not(.active):not(:hover){border-color:transparent}
+.hot .pin{top:-8px;right:-8px;left:auto;width:19px;height:19px;font-size:10.5px;line-height:17px}
+
+/* Module Connected/Disconnected status line & amber highlight box */
+.sc-status{
+  margin:10px 0 14px;
+  padding:9px 13px;
+  border-radius:6px;
+  font-size:14px;
+  line-height:1.5;
+  color:var(--sc-muted);
+  background:rgba(255,255,255,0.03);
+  border-left:3px solid var(--sc-line);
+}
+.sc-status.sc-lost{
+  color:#ffca71;
+  background:#231f1c;
+  border-left-color:#ffb437;
+}
+.sc-mod-zone{
+  display:none;
+  pointer-events:none;
+  position:absolute;
+  border:2px solid #ffad42;
+  box-shadow:0 0 0 1px #392400, 0 0 12px rgba(255,173,66,0.22);
+  border-radius:5px;
+  z-index:3;
+}
+.figure.sc-lost:not(.sc-pins-hidden) .sc-mod-zone{display:block}
+
+@media (max-width:650px){
+  .sc-zone b{width:17px;height:17px;font-size:10px;top:-7px;right:-7px}
+  .sc-loss .sc-changes{display:grid;gap:6px}
+  .sc-loss a{font-size:12.5px}
+}

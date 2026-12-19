@@ -19,10 +19,10 @@
     "Signal-Cult.txt"
   ],
   "assets": {
-    "overview-dark": "dark.png",
-    "overview-light": "light.png",
-    "overview-offline-dark": "offline-dark.png",
-    "overview-offline-light": "offline.png",
+    "overview-dark": "tour-dark.png",
+    "overview-light": "tour-light.png",
+    "overview-offline-dark": "tour-offline-dark.png",
+    "overview-offline-light": "tour-offline.png",
     "session-dark": "session-dark.png",
     "session-light": "session-light.png",
     "session-offline-dark": "session-offline-dark.png",
