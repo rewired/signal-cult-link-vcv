@@ -1,13 +1,15 @@
-# Signal Cult Link · 0.0.2
+# Signal Cult Link · 0.0.3
 
-[Plate](https://rewired.github.io/signal-cult-link-vcv/#plate) · Separate banks with the new 2 HP Plate. Right-click to choose an accent or enter a hex color. This divider works without a network session.
+**Windows preview** · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+
+Upgrade both computers together. The encrypted protocol is incompatible with earlier public previews. Existing patches retain their routing. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.2)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.3)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.2).
+version with the Rack ABI major (2.0.0.3).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
 authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you

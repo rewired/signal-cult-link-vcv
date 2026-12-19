@@ -1,10 +1,22 @@
-### Unreleased · Windows x64
+### Signal Cult Link 0.0.3 · Windows x64 preview
+
+Signal Cult Link connects VCV Rack sessions on Windows x64. This preview adds encrypted SEND and RECEIVE connections, authenticated discovery, local session locking and per-artist revocation. Networking starts disconnected. CV and pitch are limited to ±12 V.
+
+Follow the [two-computer LAN test](https://rewired.github.io/signal-cult-link-vcv/#lan) or [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de). Both versions are included in the offline manual. Physical LAN validation is pending.
+
+### Upgrade from 0.0.2
 
 Update all participants together. SCL2 replaces the previous networking protocol. Existing artist IDs and routes remain in patches. Select a private adapter on each computer and share one freshly generated Session key privately. Same-computer sessions default to localhost. Windows DPAPI migrates version 2 local settings automatically. Confirm RX before playing.
 
 Ableton Link is optional and uses unencrypted UDP independently of room membership. Enable sync on each trusted machine for shared tempo and transport. Lock and Revoke filter local artist IDs. Rotate the key when membership changes.
 
 See the [visual manual](https://rewired.github.io/signal-cult-link-vcv/) and [Signal Cult downloads](https://rewired.github.io/signal-cult-vcv/).
+
+### Installation and files
+
+Close Rack and place `SignalCultLink-2.0.0.3-win-x64.vcvplugin` in `%LOCALAPPDATA%/Rack2/plugins-win-x64` on each computer. Leave the package intact and restart Rack. Tested with Rack Free 2.6.6.
+
+The plugin includes the offline manual. The separate `Signal-Cult-Link.html` download is optional. Open it in your browser and choose **LAN test**. The complete `SignalCultLink-0.0.3-source.zip` includes the pinned Ableton Link and Asio sources. Verify downloads against `SHA256SUMS.txt`.
 
 ### Previous releases
 
