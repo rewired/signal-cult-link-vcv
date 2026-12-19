@@ -1,3 +1,23 @@
+### Signal Cult Link 0.0.4 · Polyphonic Windows preview
+
+Every SEND input and RECEIVE output now carries up to 16 independent voices. All eight inputs can carry CV at once, for 128 modulation values per bank. Each jack has one signal type. CV and V/OCT preserve voice order and voltage, limited to ±12 V per voice. TRIG and GATE track individual edges. Voice counts follow the cable automatically.
+
+Look for **POLY 16** on SEND and **CV x16** on RECEIVE. Mute silences the entire output while preserving its width. Removing a cable or losing a source clears all voices. A held gate can return after reconnecting. CV updates are about 8 ms apart. This preview is for control signals.
+
+### Upgrade together
+
+Install 0.0.4 on all participants. Discovery and signal records changed, so 0.0.3 and earlier cannot join. SCL2 encryption and the patch format remain unchanged. Existing routes, names, mutes and local keys carry over. Check existing polyphonic inputs before playing. Earlier versions forwarded only voice one. Use Split to select that voice if you need the previous behavior. Ableton Link sync remains optional and uses unencrypted UDP independently of the room.
+
+### Installation and files
+
+Close Rack and place `SignalCultLink-2.0.0.4-win-x64.vcvplugin` in `%LOCALAPPDATA%/Rack2/plugins-win-x64` on each computer. Leave it packed and restart Rack. Tested locally with Rack Free 2.6.6. Physical two-computer LAN validation is pending.
+
+The plugin includes the offline visual manual. The separate `Signal-Cult-Link.html` download is optional. The complete `SignalCultLink-0.0.4-source.zip` includes the pinned Ableton Link and Asio sources. Verify downloads against `SHA256SUMS.txt`.
+
+[Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [16 CV-Signale auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [LAN test](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Signal Cult](https://rewired.github.io/signal-cult-vcv/)
+
+### Previous releases
+
 ### Signal Cult Link 0.0.3 · Windows x64 preview
 
 Signal Cult Link connects VCV Rack sessions on Windows x64. This preview adds encrypted SEND and RECEIVE connections, authenticated discovery, local session locking and per-artist revocation. Networking starts disconnected. CV and pitch are limited to ±12 V.
@@ -17,8 +37,6 @@ See the [visual manual](https://rewired.github.io/signal-cult-link-vcv/) and [Si
 Close Rack and place `SignalCultLink-2.0.0.3-win-x64.vcvplugin` in `%LOCALAPPDATA%/Rack2/plugins-win-x64` on each computer. Leave the package intact and restart Rack. Tested with Rack Free 2.6.6.
 
 The plugin includes the offline manual. The separate `Signal-Cult-Link.html` download is optional. Open it in your browser and choose **LAN test**. The complete `SignalCultLink-0.0.3-source.zip` includes the pinned Ableton Link and Asio sources. Verify downloads against `SHA256SUMS.txt`.
-
-### Previous releases
 
 ### Changes in 0.0.2
 

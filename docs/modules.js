@@ -22,24 +22,24 @@ const modules={
  send:{width:180,exercise:"Connect session PHASE to input 1 and CLK to input 2. Choose CV and TRIG respectively. Start playback. The first reading should rise and reset while the second row flashes on each beat.",
  steps:[
  [89,10,77,23,1,"Bank name","Name this group","Click Rhythm, enter a name and press Enter. Each send publishes eight channels under that bank name.","A rename preserves the bank ID. Duplicating the module creates a separate bank."],
- [8,47,40,38,-1,"Input jacks","Patch a local source","Use the left jack in each row. Each channel reads one voltage. A polyphonic cable supplies only its first channel.","An unplugged jack shows two dashes. A connected 0 V signal shows a value."],
- [49,47,123,38,1,"CV","Send a changing voltage","Click the first row to edit its name or type. Choose CV for a ramp, envelope or LFO. Positive and negative voltages pass through.","The reading is in volts. Updates are at least 8 ms apart, so use TRIG for short pulses."],
+ [8,47,40,38,-1,"Input jacks","Patch a local source","Use the left jack in each row. Each jack reads up to 16 independent voltages. All voices use the type you choose for this row.","An unplugged jack shows two dashes. A connected 0 V signal shows a value."],
+ [49,47,123,38,1,"CV","Send a changing voltage","Click the first row to edit its name or type. Choose CV for a ramp, envelope or LFO. Positive and negative voltages pass through.","A mono reading is in volts. POLY 16 means sixteen CV values share this cable. Updates are at least 8 ms apart, so use TRIG for short pulses."],
  [7,85,166,38,-1,"TRIG","Capture a hit","Choose TRIG for a kick or clock event. A rising edge counts once. The receiver generates a 10 V pulse lasting 1 ms.","The activity light holds for about 120 ms so short hits remain visible."],
  [7,123,166,38,1,"GATE","Hold a state","Use GATE when the release matters. Patch a fill gate here to keep a visual layer active until the fill ends.","The readout switches between HIGH and LOW. The receiver outputs 10 V or 0 V."],
- [7,161,166,38,-1,"V/OCT","Share a pitch","Send a monophonic pitch to a remote voice or use pitch to control color. Choose V/OCT so the receiver can identify the signal.","Values are sent without smoothing or scale quantization. One volt represents one octave."],
+ [7,161,166,38,-1,"V/OCT","Share a pitch","Send a single pitch or a chord with up to 16 voices. Route its gates separately in matching order. Choose V/OCT so the receiver can identify the signal.","Values are sent without smoothing or scale quantization. One volt represents one octave."],
  [7,199,166,38,1,"Channel name","Make a label easy to find","Click a row, type the channel name and press Enter. Use up to 48 UTF-8 bytes. Long labels wrap to two lines.","Hover to read the full name. The receiver keeps its route when you rename the channel."],
- [7,237,166,38,-1,"Activity","Read the input","The dot responds to the local input. A triggered row briefly reads TRIG and returns to READY. The empty Snare input here has no cable.","Activity confirms a local signal. Check RX on the other computer to confirm a connection."],
+ [7,237,166,38,-1,"Activity","Read the input","The dot responds to any active voice on this input. A triggered row briefly reads TRIG and returns to READY. The empty Snare input here has no cable.","Activity confirms a local signal. Check RX on the other computer to confirm a connection."],
  [7,275,166,38,1,"Rows 5–8","Change a default type","The four default types repeat in the lower half. Row 7 starts as GATE. Click it and select TRIG if you only need the start of each hit.","A type change affects everyone subscribed to that channel."],
- [7,313,166,38,-1,"Channel 8","Expand the setup","The last row works independently of the others. Beyond eight signals, add another send and give it a distinct bank name.","An artist can publish several banks. Each appears separately in the receiving artist’s source menu."]
+ [7,313,166,38,-1,"Channel 8","Expand the setup","The last row works independently of the others. Beyond eight cables, add another send and give it a distinct bank name.","An artist can publish several banks. Each appears separately in the receiving artist’s source menu."]
  ]},
  receive:{width:180,exercise:"With a live source on output 1, route that same channel to output 2. Click M on output 1. Only the first jack should fall to 0 V. Click MUTE again to restore the signal.",
  steps:[
- [115,9,52,25,1,"ALL 8","Route a complete bank","Click ALL 8 and choose an artist and a SEND. Inputs 1–8 map to outputs 1–8 in order.","This replaces all eight assignments on this module. Existing mutes stay in place."],
+ [115,9,52,25,1,"ALL 8","Route a complete bank","Click ALL 8 and choose an artist and a SEND. Inputs 1–8 map to outputs 1–8 in order, preserving the voices on each cable.","This replaces all eight assignments on this module. Existing mutes stay in place."],
  [7,47,99,38,-1,"Assigned source","Identify a channel","The large text names the channel. The smaller line identifies its artist and bank. Here Filter envelope belongs to Keys / Chords.","Choose Disconnected to see OFFLINE replace the signal type while the saved route stays in place."],
- [106,85,25,38,1,"M / MUTE","Mute one output","Click M to force the second output to 0 V. Click MUTE to restore it. This change is local and is saved with the patch.","A muted V/OCT output still represents a pitch. Mute the gate or audio path to silence a voice."],
- [7,123,99,38,-1,"OFFLINE","Keep a missing route","The third row remembers Velocity even when Keys is absent. After a disconnect is detected the jack returns to 0 V.","The original artist and SEND IDs restore the connection. A gate that is still high can return immediately."],
+ [106,85,25,38,1,"M / MUTE","Mute one output","Click M to force all voices of the second output to 0 V. Click MUTE to restore it. This change is local and is saved with the patch.","A muted V/OCT output still represents a pitch. Mute the gate or audio path to silence a voice."],
+ [7,123,99,38,-1,"OFFLINE","Keep a missing route","The third row shows CV x16 for sixteen voltages. It remembers Velocity even when Keys is absent. After a disconnect is detected the jack returns to 0 V.","The original artist and SEND IDs restore the connection. A gate that is still high can return immediately."],
  [7,161,99,38,-1,"Select source","Assign one output","Click Select source. Choose an artist, a SEND bank and a channel. Each row can receive from a different artist.","A free row has no route. An OFFLINE row already has one."],
- [132,199,41,38,1,"Output jacks","Use the received signal","Patch the right jack of each row to a destination. CV and pitch carry voltages. Gates use 0 or 10 V. Triggers last 1 ms at 10 V.","Check the selected signal type before patching a new destination."],
+ [132,199,41,38,1,"Output jacks","Use the received signal","Each right jack automatically follows its source from 1 to 16 voices. CV and pitch carry voltages. Gates use 0 or 10 V. Triggers last 1 ms at 10 V.","Check the selected signal type before patching a new destination."],
  [7,237,99,38,-1,"Duplicate a route","Feed several destinations","Select the same remote source on multiple rows to give each destination its own mute. Another receive module can use the same source too.","Changing a local route leaves the original SEND and other listeners untouched."],
  [106,275,25,38,1,"Activity dot","Check for activity","The dot above M indicates activity on an available, unmuted output. A steady 0 V can leave the light dark even with a valid connection.","Check the source label and MUTE state before diagnosing a network problem."],
  [7,313,99,38,-1,"Disconnect","Clear a route","Click an assigned row and choose Disconnect to clear just that route. Under ALL 8, Disconnect clears the whole module.","To silence an output temporarily while keeping its source, use M instead."]
@@ -53,11 +53,11 @@ const panelNotes={
   disconnected:'Keys has left. RX reads 0. LOC stays on and local playback continues.'
  },
  send:{
-  connected:'Input 5 reads +6.30 V from Keys via receive output 3. Cables are hidden.',
+  connected:'Input 5 shows POLY 16 from Keys via receive output 3. Cables are hidden.',
   disconnected:'Keys has left. Receive output 3 drops to 0 V, so input 5 reads +0.00 V. Local phase continues.'
  },
  receive:{
-  connected:'Rows 1–3 show CV, TRIG and CV from Keys. Row 2 is muted.',
+  connected:'Rows 1–3 show CV, TRIG and CV x16 from Keys. Row 2 is muted.',
   disconnected:'Rows 1–3 show OFFLINE. The saved routes and the mute on row 2 remain in place.'
  }
 };

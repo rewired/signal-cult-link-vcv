@@ -9,9 +9,13 @@ LDFLAGS += -lavrt
 
 TEST_JANSSON ?= -ljansson
 .PHONY: probes
-probes: build/process.exe build/pair.exe build/transport.exe build/multi.exe build/handshake.exe
+probes: build/poly.exe build/process.exe build/pair.exe build/transport.exe build/multi.exe build/handshake.exe
 build/%.exe: tests/%.cpp build/src/crypto.cpp.o build/src/clock.cpp.o build/src/network.cpp.o
 	g++ -std=c++17 $^ -lws2_32 -liphlpapi -lcrypt32 -lbcrypt $(TEST_JANSSON) -lavrt -o $@
+
+# Local Rack DSP probe. Put the installed Rack runtime on PATH before running.
+build/rack-poly.exe: tests/rack-poly.cpp build/src/crypto.cpp.o build/src/clock.cpp.o build/src/network.cpp.o build/src/settings.cpp.o build/src/plugin.cpp.o
+	$(CXX) -std=gnu++17 -D_USE_MATH_DEFINES -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include $(filter-out build/src/plugin.cpp.o,$^) -L$(RACK_DIR) -lRack -lws2_32 -liphlpapi -lcrypt32 -lbcrypt -lavrt -o $@
 
 .PHONY: settings-test
 settings-test: build/settings.exe

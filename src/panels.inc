@@ -524,15 +524,25 @@ template <class M> struct Panel : ModuleWidget {
                 float y = 66 + 38 * i;
                 int type = ch ? ch->bank->mode[ch->index].load() : i % 4;
                 bool available = ch && (send ? m->inputs[i].isConnected() : ch->bank->online.load());
-                float voltage = ch ? ch->bank->volts[ch->index].load() : 0;
-                unsigned count = ch ? ch->bank->events[ch->index].load() : 0;
+                SignalFrame frame;
+                if (ch) {
+                    auto& jack = ch->bank->signal[ch->index];
+                    if (!jack.read(frame) && !jack.read(frame))
+                        frame.width = 0;
+                }
+                unsigned count = 0;
+                bool high = false;
+                for (int v = 0; v < frame.width; ++v) {
+                    count += frame.events[v];
+                    high |= type == Gate ? bool(frame.events[v] & 1) : std::abs(frame.volts[v]) > .01f;
+                }
                 double now = system::getTime();
                 if (count != last[i])
                     flash[i] = now + 0.12;
                 last[i] = count;
-                bool high = type == Trigger ? flash[i] > now
-                            : type == Gate  ? count % 2
-                                            : std::abs(voltage) > .01;
+                if (type == Trigger)
+                    high = flash[i] > now;
+                bool poly = frame.width > 1;
                 g.dot(send ? 164 : 118, y - 7, available && !muted && high);
                 std::string title = ch     ? ch->bank->label(ch->index)
                                     : send ? "Channel " + std::to_string(i + 1)
@@ -541,13 +551,14 @@ template <class M> struct Panel : ModuleWidget {
                     g.label(12, y, std::to_string(i + 1), 8, g.dim, g.mono);
                     g.name(54, y - 5, 102, title, g.text);
                     g.label(54, y + 10, types[type], 9, g.color, g.mono, NVG_ALIGN_LEFT);
-                    std::string value = type == Trigger ? (high ? "TRIG" : "READY")
+                    std::string value = poly ? string::f("POLY %d", frame.width)
+                                        : type == Trigger ? (high ? "TRIG" : "READY")
                                         : type == Gate  ? (high ? "HIGH" : "LOW")
-                                                        : string::f("%+.2f V", double(voltage));
+                                                        : string::f("%+.2f V", double(frame.volts[0]));
                     g.label(166, y + 10, available ? value : "--", 9, g.dim, g.mono, NVG_ALIGN_RIGHT, 71);
                 } else {
                     g.name(12, y - 5, 92, title, muted ? g.dim : g.text);
-                    std::string source = ch ? (available ? std::string(types[type]) + " " : "OFFLINE ") +
+                    std::string source = ch ? (available ? std::string(types[type]) + (poly ? string::f(" x%d ", frame.width) : " ") : "OFFLINE ") +
                                                   ch->bank->author() + "/" + ch->bank->title()
                                             : "OUT " + std::to_string(i + 1);
                     g.label(12, y + 10, source, 9, ch && available ? g.color : g.dim, g.mono, NVG_ALIGN_LEFT,

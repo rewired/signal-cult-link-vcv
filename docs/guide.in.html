@@ -69,8 +69,8 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 .lost .zone{display:block}
 .lost .zone:nth-last-child(2) b{left:auto;right:-7px}
 @media(max-width:650px){.zone b{width:15px;height:15px;font-size:10px;left:-4px;top:-7px}#loss .changes{display:grid;gap:5px}#loss a{font-size:12px}}
-#lan{overflow-wrap:anywhere}
-#lan .tools a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+#lan,#poly{overflow-wrap:anywhere}
+#lan .tools a[aria-current],#poly .tools a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
 @@modules_css@@
 :root{--entry:#91afff}
 .setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
@@ -95,7 +95,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <h1>Play together on separate computers.</h1>
 <p class="intro">Signal Cult Link keeps two VCV Rack 2 sessions in time. Play drums in one and make a picture flash on each kick in the other. Link shares tempo, start and stop commands, and control signals. Audio and video stay on their own machines.</p>
 <p>Try the panel below in your browser. Choose <b>Disconnected</b> to see what happens when a player leaves, then <b>Connected</b> to bring them back. This demo uses no network connection between players.</p>
-<div class="begin"><a href="#start">Test the clock on one computer →</a><a href="#live">Live checklist →</a></div>
+<div class="begin"><a href="#start">Test the clock on one computer →</a><a href="#poly">Send 16 CV signals →</a><a href="#live">Live checklist →</a></div>
 <details class="setup">
 <summary>Install Signal Cult Link · Windows x64</summary>
 <ol>
@@ -106,7 +106,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 </ol>
 </details>
 <h2>Follow a signal</h2>
-<p><a href="#session">session</a> sets the beat. <a href="#send">send</a> shares up to eight signals, and <a href="#receive">receive</a> brings them into another patch. Use only a trusted, isolated local network.</p>
+<p><a href="#session">session</a> sets the beat. <a href="#send">send</a> shares eight cables with up to 16 voices each, and <a href="#receive">receive</a> brings them into another patch. Use only a trusted, isolated local network.</p>
 <div class="tools options"></div>
 <div class="tour">
 <div class="rack"><img id="shot" alt="Rack 2.6.6 with session, send and receive"></div>
@@ -118,7 +118,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <div class="changes">
 <a href="#tour" data-focus="5"><b>1</b> session · LINK OFF / RX 1 → <em>RX 0</em></a>
 <a href="#tour" data-focus="12"><b>2</b> receive · Keys/Chords → <em>OFFLINE</em></a>
-<a href="#tour" data-focus="10"><b>3</b> send · +6.30 V → <em>0 V</em></a>
+<a href="#tour" data-focus="10"><b>3</b> send · POLY 16 → <em>0 V</em></a>
 </div></section>
 </article>
 <article id="start" data-title="Quick start">
@@ -167,6 +167,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <li>On B mute row 1. Only X should fall to zero. Unmute it, stop A and check that the gate falls. Start B alone and repeat on A. Stop B.</li>
 <li>Lock the session on A. Start B and disconnect B. A should show OFFLINE and zero volts. Reconnect B with the same ID. The routes should return automatically. Start B again to verify signal flow.</li>
 <li>On A select <b>Approved peers → Studio B</b> to revoke B. Expect RX 0 and silence on the affected outputs. For an isolated test room, unlock A and use <b>Reset approved &amp; blocked list</b> to admit B again. This clears all entries. Rotate the key when permanently removing a member.</li></ol>
+<p>Before enabling shared playback, run the <a href="#poly">16-channel CV test</a> on SEND 5. Record the observed widths, first and last signals, and mute behavior in both directions.</p>
 <h2>4 &nbsp; Optional shared playback</h2>
 <p>Stop both clocks. On a trusted LAN only, enable <b>Ableton Link LAN sync</b> on both. Its UDP traffic is unencrypted and independent of the room key, lock and adapter selection. With only these two participants, expect <b>LINK 1 RX 1</b>. Press RUN once on A. Both should play together. Change A to 121 BPM and back to 120. Press RST on B during playback. Both should return to beat one. Count 16 beats in about eight seconds and stop from B.</p>
 <h2>5 &nbsp; Record and disconnect</h2>
@@ -190,6 +191,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <li>Schalte auf B die erste Zeile mit M stumm. Nur X soll auf null fallen. Hebe die Stummschaltung auf, stoppe A und prüfe, ob das Gate abfällt. Starte B allein und wiederhole die Messung auf A. Stoppe B.</li>
 <li>Aktiviere auf A <b>Lock session</b>. Starte B und trenne dort die Verbindung. A soll OFFLINE und 0 V anzeigen. Verbinde B mit derselben ID erneut. Die Routen sollen automatisch zurückkehren. Starte B erneut und prüfe den Signalfluss.</li>
 <li>Sperre auf A unter <b>Approved peers → Studio B</b> die Gegenstelle. Erwarte RX 0 und 0 V auf den betroffenen Ausgängen. Hebe im isolierten Testraum die Sperre der Session auf und wähle <b>Reset approved &amp; blocked list</b>. Das löscht alle Einträge und lässt B wieder zu. Für einen dauerhaften Ausschluss musst du den Schlüssel wechseln.</li></ol>
+<p>Führe vor dem gemeinsamen Start den <a href="#poly-de">Test mit 16 CV-Kanälen</a> an SEND 5 durch. Notiere für beide Richtungen die Kanalzahl, das erste und letzte Signal sowie das Verhalten beim Stummschalten.</p>
 <h2>4 &nbsp; Optional gemeinsam starten</h2>
 <p>Stoppe beide Uhren. Aktiviere nur im vertrauenswürdigen LAN auf beiden PCs <b>Ableton Link LAN sync</b>. Dieser UDP-Verkehr ist unverschlüsselt und unabhängig von Raumschlüssel, Sperre und Adapterwahl. Bei genau zwei Teilnehmern steht auf beiden <b>LINK 1 RX 1</b>. Drücke einmal RUN auf A. Beide sollen gemeinsam laufen. Ändere auf A das Tempo auf 121 BPM und zurück auf 120. Drücke während der Wiedergabe RST auf B. Beide sollen zum ersten Beat zurückkehren. Zähle 16 Beats in etwa acht Sekunden und stoppe auf B.</p>
 <h2>5 &nbsp; Ergebnis festhalten und trennen</h2>
@@ -228,32 +230,66 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 </article>
 <article id="send" data-title="send">
 <div class="eyebrow">12 HP · EIGHT INPUTS</div><h1>send</h1>
-<p class="intro">Each send publishes eight monophonic signals. Use additional modules to group drums, melody and modulation separately.</p>
+<p class="intro">Each send publishes eight cables. All eight can carry 16 independent CV values each, for 128 values in one bank. Use additional modules to group drums, melody and modulation separately.</p>
 <p>Click the top-right display to name the bank. Click beside an input to edit the channel name and type. Press Enter to apply names. The limit is 48 UTF-8 bytes. Long labels wrap to two lines. Hover to read the full name.</p>
 <table><thead><tr><th>Type</th><th>Input</th><th>Received signal</th></tr></thead><tbody>
 <tr><td><span class="wire" style="background:#00b56e"></span>CV</td><td>Envelope, LFO, velocity</td><td>Voltage including negative values</td></tr>
 <tr><td><span class="wire" style="background:#3695ef"></span>TRIG</td><td>Rising edge such as a kick hit</td><td>A new 1 ms pulse at 10 V per event</td></tr>
 <tr><td><span class="wire" style="background:#3695ef"></span>GATE</td><td>Rising and falling edges such as the start and end of a fill</td><td>0 or 10 V for the duration of the state</td></tr>
 <tr><td><span class="wire" style="background:#ffb437"></span>V/OCT</td><td>Pitch in volts per octave</td><td>Unsmoothed voltage without quantization</td></tr></tbody></table>
-<p>The default types repeat from input 5. Use GATE to hold a state or TRIG for a single hit. A polyphonic cable supplies only its first channel.</p>
+<p>The default types repeat from input 5. Use GATE to hold a state or TRIG for a single hit. Each input follows the width of its cable. Set one type for all its voices. <a href="#poly">Try sixteen independent CV values</a>.</p>
 <h2>During a performance</h2>
-<p>An empty input shows <code>--</code>. CV and pitch show the voltage. GATE reads HIGH or LOW. A TRIG flash lasts about 120 ms so you can see short hits. The output pulse still lasts 1 ms.</p>
+<p>An empty input shows <code>--</code>. Mono CV and pitch show the voltage. A mono GATE reads HIGH or LOW. A polyphonic input shows POLY and its voice count. The dot responds to activity on any voice. A TRIG flash lasts about 120 ms so you can see short hits. The output pulse still lasts 1 ms.</p>
 <p>Renaming a bank preserves existing connections. Agree on type changes with the other artists first. Each change affects everyone receiving that channel.</p>
 </article>
 <article id="receive" data-title="receive">
 <div class="eyebrow">12 HP · EIGHT OUTPUTS</div><h1>receive</h1>
-<p class="intro">Combine drum triggers, synth pitch and a mixer envelope on one panel. Each output can use a different source.</p>
+<p class="intro">Combine drum triggers, synth pitch and a mixer envelope on one panel. Each output can use a different source. <b>CV x16</b> means 16 separate CV values reach the same jack. Connect a polyphonic destination or <a href="#poly">split the cable</a>.</p>
 <h2>Route one channel or an entire bank</h2>
 <ol><li>Click <b>Select source</b> or a channel name. Choose an artist, SEND bank and channel. Short IDs distinguish entries with matching names.</li>
 <li>To assign a bank, click <b>ALL 8</b> and select an artist and SEND. This replaces all eight routes on this receive. Existing mutes stay in place.</li>
 <li>Hover over a row to read the full source name. You can route one source to several outputs. Additional receive modules work independently.</li></ol>
 <table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>M</td><td>Output enabled. Click to force this jack to 0 V locally.</td></tr>
-<tr><td>MUTE</td><td>Output muted. Click again to restore it. Triggers received while muted are discarded.</td></tr>
-<tr><td>OFFLINE</td><td>The source is missing. The route stays assigned. The output goes to 0 V when the disconnect is detected.</td></tr>
+<tr><td>MUTE</td><td>All voices are at 0 V. The output follows the live channel count. Click again to restore it. Triggers received while muted are discarded.</td></tr>
+<tr><td>OFFLINE</td><td>The source is missing. The route stays assigned. All voices clear and the connected jack returns to one channel at 0 V when the disconnect is detected.</td></tr>
 <tr><td>Disconnect</td><td>Clear the selected route. Under ALL 8 this clears every output on the module.</td></tr></tbody></table>
 <div class="note"><b>On V/OCT, 0 V is a pitch.</b><p>To silence a voice, mute its gate or audio path. A gate that remains high can return to 10 V immediately after reconnection.</p></div>
 <p>Choose “Disconnected” in the <a href="#tour">panel tour</a> to compare OFFLINE and MUTE.</p>
+</article>
+<article id="poly" data-title="Polyphony">
+<div class="eyebrow">8 × 16 · WINDOWS PREVIEW @@version@@</div>
+<div class="tools"><a href="#poly" lang="en">English</a> · <a href="#poly-de" lang="de">Deutsch</a></div>
+<section lang="en">
+<h1>16 signals on one cable</h1>
+<p class="intro">A voice can be any control voltage. Send sixteen slow LFOs, envelopes or controller values to one input. All eight inputs can do this at once, for up to 128 independent values per bank.</p>
+<div class="note"><b>Update every participant to @@version@@</b><p>Earlier previews cannot exchange this signal format. Saved routes and keys still work. If an old patch relied on receiving only the first voice, use Split and patch its first output.</p></div>
+<h2>1 &nbsp; Build a modulation cable</h2>
+<p>Connect two instances using the <a href="#lan">LAN test</a>. Keep Ableton Link off. On A add <a href="https://library.vcvrack.com/Fundamental/Merge">VCV Merge</a> and two slow <a href="https://library.vcvrack.com/Fundamental/LFO">LFOs</a>. Patch a sine wave to input 1 and a slower triangle to 16. Fill inputs 2–15 with other modulation signals or reuse the LFO outputs. Use green cables. Set Merge to follow its connected inputs automatically.</p>
+<h2>2 &nbsp; Send and split</h2>
+<p>Patch Merge to SEND 5. Select <b>CV</b>. Expect <b>POLY 16</b> on row 5. On B route that row to RECEIVE 5 and check for <b>CV x16</b>. Connect it to <a href="https://library.vcvrack.com/Fundamental/Split">VCV Split</a>. Patch outputs 1 and 16 to Scope X and Y. Look for both waveforms at their original rates. Swap the two source cables to confirm the order follows the jacks.</p>
+<h2>3 &nbsp; Change the count</h2>
+<p>Remove Merge inputs 5–16, leaving 1–4 connected. Expect POLY 4 and CV x4. Output 16 of Split should fall silent. Restore the inputs. Mute RECEIVE 5. All 16 voltages should drop to zero while the cable stays polyphonic. Unmute to resume. Disconnect A to verify OFFLINE and one silent channel. Reconnect with the same identity to restore the route.</p>
+<h2>4 &nbsp; Choose one type per jack</h2>
+<p>CV and V/OCT carry unquantized values up to ±12 V per voice. Use CV for arbitrary modulation. V/OCT labels pitch in volts per octave. A chord can use one yellow pitch cable and one blue GATE cable in matching order. TRIG regenerates a 1 ms pulse at 10 V per detected rise. GATE holds 10 V until its own voice goes low. One activity light covers all voices in the row.</p>
+<h2>5 &nbsp; Check timing</h2>
+<p>CV and pitch update about every 8 ms without interpolation. Use TRIG or GATE for short events. Their spacing may change and dense bursts are capped per voice. A muted pitch still represents 0 V. Mute the gates or the audio path to silence a synth.</p>
+</section>
+<section lang="de" hidden>
+<h1>16 Signale auf einem Kabel</h1>
+<p class="intro">Eine Stimme kann eine beliebige Steuerspannung sein. Schicke 16 langsame LFOs, Hüllkurven oder Reglerwerte an einen Eingang. Alle acht Eingänge können das gleichzeitig. So überträgt eine Bank bis zu 128 unabhängige Werte.</p>
+<div class="note"><b>Aktualisiere alle Teilnehmer auf @@version@@</b><p>Ältere Previews können das neue Signalformat nicht austauschen. Gespeicherte Routen und Schlüssel bleiben gültig. Falls ein älterer Patch nur die erste Stimme verwenden soll, nutze den ersten Ausgang von Split.</p></div>
+<h2>1 &nbsp; Modulationen bündeln</h2>
+<p>Verbinde zwei Instanzen wie im <a href="#lan-de">LAN-Test</a>. Lass Ableton Link aus. Füge auf A <a href="https://library.vcvrack.com/Fundamental/Merge">VCV Merge</a> und zwei langsame <a href="https://library.vcvrack.com/Fundamental/LFO">LFOs</a> ein. Patche einen Sinus auf Eingang 1 und ein langsameres Dreieck auf 16. Belege 2–15 mit weiteren Modulationen oder nutze die LFO-Ausgänge mehrfach. Verwende grüne Kabel. Lass Merge die Kanalzahl automatisch aus den belegten Eingängen bestimmen.</p>
+<h2>2 &nbsp; Senden und aufteilen</h2>
+<p>Verbinde Merge mit SEND 5. Wähle <b>CV</b>. In Zeile 5 erscheint <b>POLY 16</b>. Wähle auf B diese Quelle für RECEIVE 5. Dort steht <b>CV x16</b>. Verbinde den Ausgang mit <a href="https://library.vcvrack.com/Fundamental/Split">VCV Split</a>. Patche die Ausgänge 1 und 16 auf Scope X und Y. Prüfe, ob beide Kurven mit ihren ursprünglichen Geschwindigkeiten laufen. Vertausche die beiden Quellkabel, um die Reihenfolge zu kontrollieren.</p>
+<h2>3 &nbsp; Kanalzahl ändern</h2>
+<p>Ziehe an Merge die Kabel 5–16 ab und lass 1–4 angeschlossen. Jetzt erscheinen POLY 4 und CV x4. Ausgang 16 von Split soll auf 0 V fallen. Stecke die Kabel wieder ein. Wenn du RECEIVE 5 stummschaltest, fallen alle 16 Werte auf 0 V und das Kabel bleibt polyphon. Hebe MUTE auf und trenne die Session auf A. Prüfe OFFLINE und einen einzelnen Kanal mit 0 V. Verbinde A mit derselben ID erneut. Die Route soll zurückkehren.</p>
+<h2>4 &nbsp; Einen Typ pro Buchse wählen</h2>
+<p>CV und V/OCT übertragen pro Stimme unquantisierte Spannungen bis ±12 V. Wähle CV für beliebige Modulationen. V/OCT kennzeichnet Tonhöhen in Volt pro Oktave. Für einen Akkord eignen sich ein gelbes Tonhöhenkabel und ein blaues GATE-Kabel in gleicher Stimmenreihenfolge. TRIG erzeugt pro erkannter steigender Flanke einen 1 ms langen Impuls mit 10 V. GATE bleibt pro Stimme bis zur fallenden Flanke auf 10 V. Der Punkt in der Zeile zeigt die Aktivität aller Stimmen gemeinsam an.</p>
+<h2>5 &nbsp; Timing prüfen</h2>
+<p>CV und Tonhöhen werden etwa alle 8 ms ohne Interpolation aktualisiert. Nutze für kurze Ereignisse TRIG oder GATE. Die zeitlichen Abstände können sich ändern. Sehr dichte Impulsfolgen werden pro Stimme begrenzt. Auch 0 V ist eine Tonhöhe. Schalte die Gates oder den Audioweg stumm, um einen Synthesizer verstummen zu lassen.</p>
+</section>
 </article>
 <article id="plate" data-title="plate">
 <div class="eyebrow">2 HP · SPACER</div><h1>plate</h1>
@@ -312,7 +348,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <div class="eyebrow">WINDOWS PREVIEW · @@version@@</div><h1>What travels over the network</h1>
 <p>Signal Cult Link is a standalone Rack plugin for Windows x64, tested locally with Rack Free 2.6.6. Its internal version is <b>@@version@@</b>. The manifest uses <b>@@abi@@</b> for Rack 2 compatibility.</p>
 <ul><li><b>Encrypted Signal Cult Link (SCL2)</b> runs over a length-framed TCP binary protocol using Windows CNG (<code>bcrypt.dll</code>): ephemeral ECDH P-256 + PBKDF2-HMAC-SHA256 room key + AES-256-GCM with per-direction keys and monotonic 64-bit sequence nonces. Unauthenticated HTTP/WebSocket probes are dropped with zero bytes sent.</li>
-<li><b>Authenticated discovery (SCLD)</b> uses interface-scoped UDP multicast (<code>239.255.77.77:53549</code>, TTL 1) signed with HMAC-SHA256 using the room key. Only peers on the chosen interface subnet with matching keys are contacted.</li>
+<li><b>Authenticated discovery (SCLD v3)</b> uses interface-scoped UDP multicast (<code>239.255.77.77:53549</code>, TTL 1) signed with HMAC-SHA256 using the room key. Only peers on the chosen interface subnet with matching keys are contacted.</li>
 <li><b>Ableton Link Arrangement Sync</b> is opt-in (off by default) for sharing tempo, transport and musical position with Link-enabled apps over unencrypted LAN UDP.</li></ul>
 <h2>Room access and recovery</h2>
 <p>Share a generated key privately. Copy puts it on the clipboard. Clear clipboard history after sharing. DPAPI protects the key at rest, but applications running under your account can retrieve it. Existing version 2 settings migrate automatically. If the file cannot be read, the session stays off. Close Rack and move the file to a private backup before restarting to generate a new key.</p>
@@ -320,7 +356,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <p>Ableton Link works independently of the room key, selected adapter, allowlist and lock. Enable it only on a trusted network. Incoming tempo outside 20–300 BPM stops local playback and switches sync off for this run.</p>
 <h2>Prototype limits</h2>
 <p>Each instance subscribes to up to eight peers. Incoming connections are limited to 16 total, four per LAN address and eight on localhost. Tests covered three local participants. Tests on two physical computers, a load test with eight peers and end-to-end latency measurements are still pending.</p>
-<p>CV and pitch updates are at least 8 ms apart, with no interpolation. The plugin counts triggers and gate edges. Their original spacing can change. If the heartbeat stops, disconnect detection takes about one second. The plugin does not stream audio or video.</p>
+<p>CV and pitch updates are at least 8 ms apart, with no interpolation. The plugin counts triggers and gate edges independently per voice. Catch-up is limited to four pending triggers or two gate edges per voice. Their original spacing can change. If the heartbeat stops, disconnect detection takes about one second. The plugin does not stream audio or video.</p>
 <p>The server binds an ephemeral TCP port strictly to the selected interface (<code>127.0.0.1</code> by default, or one private RFC1918/link-local IPv4 adapter; <code>0.0.0.0</code> and public IPs are rejected). Separate Session keys isolate rooms on the same LAN, and <b>Lock session</b> freezes membership to approved peers.</p>
 <h2>About this manual</h2>
 <p>The screenshots come from the local Rack test host. You can copy this single file and open it offline. The panel tour illustrates the controls without operating your running Rack instance. Press Ctrl+P to print all chapters.</p>
@@ -337,11 +373,11 @@ const links=pages.map((p,i)=>{
  $('nav').append(a);return a;
 });
 function showPage(){
- const german=location.hash==='#lan-de';
- const chapter=german?'lan':location.hash.slice(1);
+ const german=['#lan-de','#poly-de'].includes(location.hash);
+ const chapter=location.hash.slice(1).replace(/-de$/,'');
  const index=Math.max(0,pages.findIndex(p=>p.id===chapter));
- document.querySelectorAll('#lan section').forEach(section=>section.hidden=section.lang!==(german?'de':'en'));
- document.querySelectorAll('#lan .tools a').forEach(a=>a.lang===(german?'de':'en')?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+ document.querySelectorAll('#lan section,#poly section').forEach(section=>section.hidden=section.lang!==(german?'de':'en'));
+ document.querySelectorAll('#lan .tools a,#poly .tools a').forEach(a=>a.lang===(german?'de':'en')?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
  pages.forEach((p,i)=>{p.hidden=i!==index;links[i].classList.toggle('active',i===index);
  if(index===i)links[i].setAttribute('aria-current','page');else links[i].removeAttribute('aria-current')});
  document.title=pages[index].dataset.title+' · Signal Cult Link';
@@ -402,7 +438,7 @@ const points=[
  ['send',300,9,76,25,'Name a bank','This SEND is called Rhythm. Choose short names the other artists will recognize. Click the display to edit the name.'],
  ['send',217,47,166,38,'Send a voltage','Row one shows the local phase ramp in volts. The reading follows the input. Click the row to edit its name or signal type.'],
  ['send',217,85,166,38,'Send a trigger','The blue cable connects CLK to Kick accent. READY appears between triggers. The dot flashes on each rising edge.'],
- ['send',217,199,166,38,'Check a signal','This input receives output 3 from RECEIVE. It reads 6.30 V while connected and falls to 0 V when the source leaves. Switch views above to compare.'],
+ ['send',217,199,166,38,'Check a signal','This input receives output 3 from RECEIVE. It shows POLY 16 while connected and falls to 0 V when the source leaves. Switch views above to compare.'],
  ['receive',505,9,52,25,'Route all eight','ALL 8 maps every channel in a bank in order. This replaces any individual routes you selected earlier.'],
  ['receive',397,47,99,38,'Select a source','Click the row and choose an artist, SEND bank and channel. Here, Filter envelope comes from the Chords bank shared by Keys.'],
  ['receive',496,86,25,36,'Mute locally','Output 2 is muted. Click MUTE to restore it. Other outputs and other participants are unaffected.'],
@@ -417,7 +453,7 @@ const buttons=points.map(([mod,x,y,w,h,title],i)=>{
 const changes={
  5:['The other artist left','RX dropped from 1 to 0. LINK remains OFF. LOC ON means your local instance is still listening. PLAY and the moving beat strip show that the local clock is still running.'],
  12:['Three routes went offline','Filter envelope, Arpeggio and Velocity still point to Keys / Chords. OFFLINE means the source is missing. MUTE on Arpeggio is a separate local setting that was already active before Keys left.'],
- 10:['The voltage fell to zero','Follow the green cable from receive output 3 to send input 5. Velocity supplied 6.30 V before Keys left. The input now reads 0 V, even though the cable is still connected.']
+ 10:['The voltage fell to zero','Follow the green cable from receive output 3 to send input 5. Velocity supplied 16 separate CV values before Keys left. The input now reads 0 V, even though the cable is still connected.']
 };
 const zones=[[8,314,103,36],[397,48,165,111],[218,199,164,37]].map(([x,y,w,h],i)=>{
  const z=document.createElement('span');z.className='zone';z.setAttribute('aria-hidden','true');

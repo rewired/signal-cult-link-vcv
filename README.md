@@ -1,19 +1,27 @@
-# Signal Cult Link · 0.0.3
+# Signal Cult Link · 0.0.4
 
-**Windows preview** · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+**Windows preview** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
-Upgrade both computers together. The encrypted protocol is incompatible with earlier public previews. Existing patches retain their routing. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
+Upgrade both computers together. The polyphonic signal format and SCLD v3 discovery require 0.0.4 on every participant. SCL2 encryption is unchanged. Existing patches retain their routing. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.3)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.4)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.3).
+version with the Rack ABI major (2.0.0.4).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
 authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you
 explicitly choose a private LAN interface.
+
+## Eight cables, up to 128 independent values
+
+Each SEND input accepts 1–16 voices. Choose one type per jack. All eight inputs can carry independent bipolar CV at the same time. For example, combine sixteen slow modulation signals with [VCV Merge](https://library.vcvrack.com/Fundamental/Merge), feed one CV input and use [VCV Split](https://library.vcvrack.com/Fundamental/Split) after the matching RECEIVE output. Voice order is preserved. No MIDI, pitch conversion or scale quantization is involved.
+
+SEND shows `POLY 16` and RECEIVE shows `CV x16` for that cable. Both follow width changes automatically. The light responds to any active voice. Muting preserves the live width and outputs zero on every voice. An unplugged source or lost connection leaves a single zero channel at a connected output. Removed voices are cleared. Triggers received while muted or disconnected are discarded.
+
+For chords, use separate V/OCT and GATE cables in the same voice order. CV and pitch are limited to ±12 V per voice and sampled about every 8 ms. TRIG and GATE track edges per voice. Bursts may be shortened to bound playback queues. Use this for control signals, not audio.
 
 ## Live panels
 
@@ -23,7 +31,7 @@ explicitly choose a private LAN interface.
 
 - [SESSION](https://rewired.github.io/signal-cult-link-vcv/#session) (14 HP) — Click `LOC OFF` / `LAN OFF` to connect. When active, the header shows `LOC ON`, `LAN ON` or `LOCKED` and opens quick lock and disconnect actions. Click the display to rename the artist. The sixteen segments track the current beat, grouped into four bars. `LINK` shows `OFF` by default until Ableton Link LAN sync is enabled, or counts other Link peers when enabled. `RX` counts authenticated, encrypted remote artist connections. Choose Link accent from the SESSION context menu to set all three panels.
 - [SEND](https://rewired.github.io/signal-cult-link-vcv/#send) (12 HP) — Click the header display to name the bank. Click a row to
-  edit its name or signal type. Connected inputs display volts, gate state
+  edit its name or signal type. Mono inputs display volts, gate state
   or trigger activity. A short flash holds a trigger visible for 120 ms.
 - [RECEIVE](https://rewired.github.io/signal-cult-link-vcv/#receive) (12 HP) — Click a row to select artist, SEND and channel. ALL 8
   assigns a complete bank. Hover for full names. M locally forces one output
@@ -104,6 +112,7 @@ In MSYS2 MinGW64 with Rack SDK 2.6.6 and `RACK_DIR` configured, run
 
 - Run `make registry` to test SEND identity restoration, per-artist and global source limits, and IPv4 peer filtering without opening sockets.
 - Run `make handshake` to verify Windows CNG crypto primitives (ECDH P-256, PBKDF2, AES-256-GCM tamper detection), CSWSH/wrong-key/forged-beacon rejection, voltage clamping, string sanitization, session locking and peer revocation.
+- Run `make build/poly.exe && ./build/poly.exe` for full-width CV, mixed signals, dynamic widths, malformed records and reconnects. With the installed Rack runtime on PATH, run `make build/rack-poly.exe && ./build/rack-poly.exe` to test the SEND and RECEIVE DSP at 48 kHz.
 - Run `make settings-test` for DPAPI persistence and migration. Run `make probes` for `pair.exe`, `multi.exe`, `transport.exe` and `process.exe` (run `tests/process.ps1` in an idle Link network).
 - `tests/load.cpp` and `tests/panels.cpp` verify Rack module loading, patch JSON roundtrips (confirming no secrets are stored in patches) and UI rendering.
 

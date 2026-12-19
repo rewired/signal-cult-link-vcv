@@ -103,20 +103,45 @@ struct Probe:widget::Widget {
             bank->configure(0,"Filter envelope",CV);
             bank->configure(1,"Arpeggio",Trigger);
             bank->configure(2,"Velocity",CV);
-            bank->volts[0]=4.2f; bank->volts[2]=6.3f;
+            bank->signal[0].volts[0]=4.2f;
+            bank->signal[2].width=maxVoices;
+            for(int v=0;v<maxVoices;++v)
+                bank->signal[2].volts[v]=6.3f-v*0.5f;
             partner.start();
         }
         if(frame==15 && !partner.connected) {
             if(glfwGetTime()>15.) std::abort();
             --frame; return;
         }
-        if(frame==16) transport->params[0].setValue(1);
-        if(frame==18) transport->params[0].setValue(0);
+        static double pressed=0;
+        if(frame==16) {
+            transport->params[0].setValue(1);
+            pressed=glfwGetTime();
+        }
+        if(frame==18) {
+            if(glfwGetTime()-pressed<0.2) { --frame; return; }
+            transport->params[0].setValue(0);
+        }
         if(frame==20 && transport->outputs[2].getVoltage()<1) {
             if(glfwGetTime()>20.) std::abort();
             --frame; return;
         }
-        if(frame==30 && panels[2]->module->outputs[2].getVoltage()<6) std::abort();
+        // The real cable from RECEIVE 3 to SEND 5 must carry every voice.
+        if(frame==30 || frame==35 || frame==43) {
+            const auto banks=partner.available();
+            bool ok=banks.size()==1;
+            SignalFrame data;
+            if(ok) ok=banks[0]->signal[4].read(data) && data.width==maxVoices;
+            for(int v=0;ok && v<maxVoices;++v) {
+                float expected=frame==35?0.f:6.3f-v*0.5f;
+                ok=data.volts[v]==expected && panels[2]->module->outputs[2].getVoltage(v)==expected;
+            }
+            if(!ok) {
+                if(glfwGetTime()>25.) std::abort();
+                --frame; return;
+            }
+            fprintf(stderr,"16 CV voices through Rack, frame %d OK\n",frame);
+        }
         if(frame==31 || frame==37) {
             ButtonEvent e{}; widget::EventContext ctx;
             e.context=&ctx; e.button=GLFW_MOUSE_BUTTON_LEFT; e.action=GLFW_PRESS;
@@ -133,6 +158,11 @@ struct Probe:widget::Widget {
         if(frame==98) {
             APP->scene->rackScroll->zoomToModules();
             partner.stop();
+        }
+        if(frame==124) {
+            auto& out=panels[2]->module->outputs[2];
+            if(out.getChannels()!=1 || out.getVoltage()!=0 || out.getVoltage(15)!=0)
+                std::abort();
         }
         if(frame==124) APP->window->screenshot(asset::user(manual?"panels-offline.png":"offline.png"));
         if(frame==130) settings::preferDarkPanels=true;

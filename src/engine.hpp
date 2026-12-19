@@ -81,8 +81,54 @@ inline std::string sanitizeName(const std::string& raw, size_t maxBytes = 48) {
 }
 
 constexpr int lanes = 8;
+constexpr int maxVoices = 16;
 enum Signal { CV, Trigger, Gate, Pitch };
 inline constexpr const char* types[] = {"CV", "TRIG", "GATE", "V/OCT"};
+// Single writer per jack (SEND audio thread or subscriber). Readers can skip
+// a concurrent update without waiting or allocating on the Rack audio thread.
+struct SignalFrame {
+    int width = 0;
+    float volts[maxVoices]{};
+    unsigned events[maxVoices]{};
+};
+
+struct PolySignal {
+    std::atomic<int> width{1};
+    std::atomic<float> volts[maxVoices]{};
+    std::atomic<unsigned> events[maxVoices]{};
+    // Baseline for a newly active TRIG voice, including hits in its first packet.
+    std::atomic<unsigned> triggerStart[maxVoices]{};
+    std::atomic<unsigned> serial{0};
+
+    void beginWrite() {
+        serial.store(serial.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+    }
+    void endWrite(int n) {
+        width.store(n, std::memory_order_relaxed);
+        serial.store(serial.load(std::memory_order_relaxed) + 1, std::memory_order_release);
+    }
+    bool read(SignalFrame& frame) const {
+        unsigned before = serial.load(std::memory_order_acquire);
+        if (before & 1)
+            return false;
+        frame.width = width.load(std::memory_order_relaxed);
+        for (int v = 0; v < frame.width; ++v) {
+            frame.volts[v] = volts[v].load(std::memory_order_relaxed);
+            frame.events[v] = events[v].load(std::memory_order_relaxed);
+        }
+        std::atomic_thread_fence(std::memory_order_acquire);
+        return before == serial.load(std::memory_order_relaxed);
+    }
+    void clearFrom(int first, int type) {
+        for (int v = first; v < width.load(std::memory_order_relaxed); ++v) {
+            volts[v].store(0.f, std::memory_order_relaxed);
+            if (type == Gate && (events[v].load(std::memory_order_relaxed) & 1))
+                ++events[v];
+        }
+    }
+};
+
 struct Bank;
 struct Channel {
     Bank* bank;
@@ -115,13 +161,12 @@ struct Bank {
     void disconnect() {
         online = false;
         for (int i = 0; i < lanes; i++) {
-            volts[i] = 0;
-            if (mode[i] == Gate && events[i] % 2)
-                ++events[i];
+            signal[i].beginWrite();
+            signal[i].clearFrom(0, mode[i]);
+            signal[i].endWrite(0);
         }
     }
-    std::atomic<float> volts[lanes]{};
-    std::atomic<unsigned> events[lanes]{};
+    PolySignal signal[lanes];
     std::atomic<int> mode[lanes]{};
     std::mutex guard;
     std::array<std::string, lanes> labels;
@@ -394,6 +439,8 @@ struct Engine : Transport {
                 return nullptr;
         }
         auto& bank = sources[key];
+        for (auto& jack : bank.signal)
+            jack.width = 0;
         bank.artistId = who;
         bank.id = id;
         return &bank;

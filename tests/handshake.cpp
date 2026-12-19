@@ -139,7 +139,7 @@ static void testNetworkSecurityAndLocking() {
     a.identify("", "StudioA");
     auto sendA = a.addSend();
     sendA->rename("Synth");
-    sendA->volts[0] = 99999.f; // Unclamped input must arrive clamped to +12 V.
+    sendA->signal[0].volts[0] = 99999.f; // Unclamped input must arrive clamped to +12 V.
     assert(a.setSessionKey(keyA));
     assert(a.start());
     assert(waitUntil([&] { return a.listeningPort.load() > 0; }));
@@ -219,7 +219,7 @@ static void testNetworkSecurityAndLocking() {
         setsockopt(udp, IPPROTO_IP, IP_MULTICAST_IF, reinterpret_cast<const char*>(&lo), sizeof(lo));
         uint8_t forged[64]{};
         memcpy(forged, "SCLD", 4);
-        forged[4] = 0x02;
+        forged[4] = 0x03;
         forged[6] = uint8_t(trapPort >> 8);
         forged[7] = uint8_t(trapPort & 0xff);
         forged[8] = 0x42; // fake instanceId, invalid MAC
@@ -236,7 +236,7 @@ static void testNetworkSecurityAndLocking() {
     Engine b;
     b.identify("", "StudioB");
     auto sendB = b.addSend();
-    sendB->volts[0] = -42.5f;
+    sendB->signal[0].volts[0] = -42.5f;
     assert(b.setSessionKey(keyA));
     assert(b.start());
 
@@ -245,7 +245,7 @@ static void testNetworkSecurityAndLocking() {
     assert(rxAonB && rxBonA);
     assert(waitUntil([&] {
         return a.connected == 1 && b.connected == 1 && rxAonB->online && rxBonA->online &&
-               rxAonB->volts[0] == 12.f && rxBonA->volts[0] == -12.f;
+               rxAonB->signal[0].volts[0] == 12.f && rxBonA->signal[0].volts[0] == -12.f;
     }));
     // Ableton Link must remain OFF by default.
     assert(a.peers == 0 && b.peers == 0);
@@ -257,7 +257,7 @@ static void testNetworkSecurityAndLocking() {
 
     // B disconnects and reconnects while A is locked -> still allowed!
     b.stop();
-    assert(waitUntil([&] { return a.connected == 0 && !rxBonA->online && rxBonA->volts[0] == 0.f; }));
+    assert(waitUntil([&] { return a.connected == 0 && !rxBonA->online && rxBonA->signal[0].volts[0] == 0.f; }));
     assert(b.start());
     assert(waitUntil([&] { return a.connected == 1 && b.connected == 1 && rxBonA->online; }));
 
@@ -265,22 +265,22 @@ static void testNetworkSecurityAndLocking() {
     Engine c;
     c.identify("", "StudioC");
     auto sendC = c.addSend();
-    sendC->volts[0] = 3.5f;
+    sendC->signal[0].volts[0] = 3.5f;
     assert(c.setSessionKey(keyA));
     auto* rxConA = a.source(c.artistId, sendC->id);
     assert(rxConA);
     assert(c.start());
     std::this_thread::sleep_for(700ms);
-    assert(!rxConA->online && rxConA->volts[0] == 0.f);
+    assert(!rxConA->online && rxConA->signal[0].volts[0] == 0.f);
     assert(a.connected == 1); // Only B, never C.
 
     // Unlock A -> C is now accepted!
     a.setSessionLocked(false);
-    assert(waitUntil([&] { return a.connected == 2 && rxConA->online && rxConA->volts[0] == 3.5f; }));
+    assert(waitUntil([&] { return a.connected == 2 && rxConA->online && rxConA->signal[0].volts[0] == 3.5f; }));
 
     // Revoke C -> C is immediately disconnected from A and outputs zeroed!
     a.revokeArtist(c.artistId);
-    assert(waitUntil([&] { return !rxConA->online && rxConA->volts[0] == 0.f && a.connected == 1; }));
+    assert(waitUntil([&] { return !rxConA->online && rxConA->signal[0].volts[0] == 0.f && a.connected == 1; }));
 
     c.stop();
     b.stop();

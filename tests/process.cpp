@@ -8,7 +8,7 @@ int main(int argc,char** argv) {
     node.setSessionKey("PROCESS-TEST-SHARED-KEY-2026");
     node.abletonLinkEnabled = true;
     auto& tx=*node.addSend();
-    tx.volts[0]=first?2.25f:-4.5f;
+    tx.signal[0].volts[0]=first?2.25f:-4.5f;
     node.start();
     for(int i=0;i<100 && !(node.connected && node.peers);++i)
         std::this_thread::sleep_for(100ms);
@@ -16,10 +16,10 @@ int main(int argc,char** argv) {
     auto banks=node.available();
     if(banks.size()!=1) return 9;
     auto& rx=*banks.front();
-    ++tx.events[2];
-    for(int i=0;i<500 && rx.volts[2]!=10;++i) std::this_thread::sleep_for(10ms);
-    if(rx.volts[2]!=10) return 4;
-    tx.events[1]+=first?8:3;
+    ++tx.signal[2].events[0];
+    for(int i=0;i<500 && rx.signal[2].volts[0]!=10;++i) std::this_thread::sleep_for(10ms);
+    if(rx.signal[2].volts[0]!=10) return 4;
+    tx.signal[1].events[0]+=first?8:3;
     // The gate handshake above ensures both workers are listening before RUN.
     auto waitFor=[&](auto condition) {
         auto limit=std::chrono::steady_clock::now()+6s;
@@ -40,9 +40,9 @@ int main(int argc,char** argv) {
         node.toggle=true;
     }
     if(!waitFor([&]{return node.position==Transport::stopped;})) return 8;
-    std::cout<<argv[1]<<" peers "<<node.peers<<" volts "<<rx.volts[0]
-             <<" triggers "<<rx.events[1]<<std::endl;
-    bool ok=node.peers && rx.volts[0]==(first?-4.5f:2.25f) && rx.events[1]==(first?3u:8u);
+    std::cout<<argv[1]<<" peers "<<node.peers<<" volts "<<rx.signal[0].volts[0]
+             <<" triggers "<<rx.signal[1].events[0]<<std::endl;
+    bool ok=node.peers && rx.signal[0].volts[0]==(first?-4.5f:2.25f) && rx.signal[1].events[0]==(first?3u:8u);
     std::this_thread::sleep_for(1200ms);
     return !ok;
 }

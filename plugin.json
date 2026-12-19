@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultLink",
   "name": "Signal Cult Link",
-  "version": "2.0.0.3",
-  "internalVersion": "0.0.3",
+  "version": "2.0.0.4",
+  "internalVersion": "0.0.4",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
   "sourceUrl": "https://github.com/rewired/signal-cult-link-vcv",
@@ -15,7 +15,7 @@
         "Clock generator"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#session",
-      "description": "Synchronize tempo, transport and encrypted sessions across Rack instances"
+      "description": "Connect encrypted polyphonic sessions and optionally share tempo and transport"
     },
     {
       "slug": "Send",
@@ -24,7 +24,7 @@
         "External"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#send",
-      "description": "Publish eight encrypted lanes of CV, pitch, gates or triggers over Link"
+      "description": "Send CV, pitch, gates or triggers with up to 16 voices per input"
     },
     {
       "slug": "Receive",
@@ -33,7 +33,7 @@
         "External"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#receive",
-      "description": "Route eight control signals from remote SEND banks with independent mutes"
+      "description": "Route eight polyphonic inputs from remote SEND banks with independent mutes"
     },
     {
       "slug": "Plate",

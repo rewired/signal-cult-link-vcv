@@ -13,6 +13,7 @@
 #include "crypto.hpp"
 #include "discovery.hpp"
 #include "engine.hpp"
+#include "signal_batch.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -34,13 +35,15 @@ namespace {
 constexpr char discoveryGroup[] = "239.255.77.77";
 constexpr uint16_t discoveryPort = 53549;
 constexpr uint8_t discoveryMagic[4] = {'S', 'C', 'L', 'D'};
-constexpr uint8_t discoveryVersion = 0x02;
+constexpr uint8_t discoveryVersion = 0x03;
 constexpr size_t beaconSize = 4 + 1 + 1 + 2 + 16 + 8 + crypto::keySize; // 64 bytes
 
-constexpr uint8_t msgHello = 0x01;
+// Keep SCL2 framing. Distinct application messages prevent old clients
+// from subscribing to variable-width records even on direct TCP connections.
+constexpr uint8_t msgHello = 0x11;
 constexpr uint8_t msgDirectory = 0x02;
 constexpr uint8_t msgSubscribe = 0x03;
-constexpr uint8_t msgSignal = 0x04;
+constexpr uint8_t msgSignal = 0x14;
 constexpr uint8_t msgHeartbeat = 0x05;
 
 constexpr size_t maxInboundTotal = 16;
@@ -50,6 +53,7 @@ constexpr size_t maxOutboundPeers = 8;
 constexpr size_t maxFailureTrackedIps = 64;
 constexpr int maxFailuresBeforePenalty = 5;
 constexpr uint32_t maxTriggerDeltaPerPacket = 16;
+using signalBatch::recordHeader;
 
 struct WsaGuard {
     bool ok = false;
@@ -199,7 +203,7 @@ bool connectWithTimeout(SOCKET s, const std::string& ip, uint16_t port, int time
     return true;
 }
 
-// HMAC-authenticated, interface-scoped multicast discovery (SCLD v2).
+// HMAC-authenticated, interface-scoped multicast discovery (SCLD v3).
 struct BeaconDiscovery {
     SocketHandle sock;
     uint32_t bindIp = 0x7f000001u;
@@ -440,7 +444,9 @@ struct StreamState {
     std::shared_ptr<Bank> bank;
     uint8_t sendIdRaw[16]{};
     int index = 0;
-    unsigned cursor = 0;
+    int width = -1;
+    int type = -1;
+    std::array<unsigned, maxVoices> cursor{};
 };
 
 void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::keySize], uint32_t peerIp,
@@ -487,7 +493,10 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
     auto rebuildStreams = [&](bool subscribeAll, const std::set<std::string>& keys) {
         std::lock_guard lock(e.guard);
         std::map<std::string, StreamState> updated;
+        size_t published = 0;
         for (auto& [id, bank] : e.sends) {
+            if (++published > Engine::maxSendsPerArtist)
+                break;
             uint8_t raw[16]{};
             if (!hexIdToBytes(id, raw))
                 continue;
@@ -500,9 +509,15 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
                 st.bank = bank;
                 memcpy(st.sendIdRaw, raw, 16);
                 st.index = i;
-                st.cursor = (prev != streams.end() && prev->second.bank == bank)
-                                ? prev->second.cursor
-                                : bank->events[i].load();
+                if (prev != streams.end() && prev->second.bank == bank) {
+                    st = prev->second;
+                    st.width = -1; // Refresh width after a directory change, even for idle triggers.
+                } else {
+                    // Start at the current counters. A new subscriber never receives old hits.
+                    st.type = bank->mode[i];
+                    for (int v = 0; v < maxVoices; ++v)
+                        st.cursor[v] = bank->signal[i].events[v];
+                }
                 updated.emplace(k, std::move(st));
             }
         }
@@ -573,51 +588,56 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
         if (subscriber.ready && !streams.empty()) {
             std::vector<uint8_t> batch;
             uint16_t recCount = 0;
-            auto appendRec = [&](const uint8_t idRaw[16], int lane, int type, uint32_t data) {
-                if (batch.empty())
-                    batch.resize(2, 0);
-                size_t off = batch.size();
-                batch.resize(off + 22);
-                memcpy(batch.data() + off, idRaw, 16);
-                batch[off + 16] = uint8_t(lane);
-                batch[off + 17] = uint8_t(type);
-                writeBe32(batch.data() + off + 18, data);
-                ++recCount;
-            };
-
             for (auto& [key, stream] : streams) {
                 auto& bank = *stream.bank;
                 int i = stream.index;
-                int type = std::clamp(bank.mode[i].load(), int(CV), int(Pitch));
-                if (type == Trigger) {
-                    unsigned cur = bank.events[i].load();
-                    unsigned delta = cur - stream.cursor;
-                    if (delta > 0) {
-                        uint32_t sendDelta = std::min<uint32_t>(delta, maxTriggerDeltaPerPacket);
-                        stream.cursor += sendDelta;
-                        appendRec(stream.sendIdRaw, i, Trigger, sendDelta);
-                    }
-                } else if (type == Gate) {
-                    unsigned cur = bank.events[i].load();
-                    unsigned delta = cur - stream.cursor;
-                    if (delta > 0) {
-                        unsigned steps = std::min<unsigned>(delta, 8);
-                        if (delta > steps)
-                            stream.cursor = cur - steps;
-                        for (unsigned step = 0; step < steps; ++step) {
-                            ++stream.cursor;
-                            appendRec(stream.sendIdRaw, i, Gate, stream.cursor % 2);
-                        }
-                    } else if (tick) {
-                        appendRec(stream.sendIdRaw, i, Gate, stream.cursor % 2);
-                    }
-                } else if (tick) {
-                    stream.cursor = bank.events[i].load();
-                    float v = clampVoltage(bank.volts[i].load());
-                    uint32_t bits = 0;
-                    memcpy(&bits, &v, 4);
-                    appendRec(stream.sendIdRaw, i, type, bits);
+                int type = bank.mode[i];
+                auto& jack = bank.signal[i];
+                if (!tick && (type == CV || type == Pitch) && type == stream.type)
+                    continue;
+                SignalFrame frame;
+                if (!jack.read(frame) && !jack.read(frame))
+                    continue;
+                bool changed = stream.width != frame.width || type != stream.type;
+                if (type != stream.type || frame.width < stream.width) {
+                    int first = type != stream.type ? 0 : frame.width;
+                    for (int v = first; v < maxVoices; ++v)
+                        stream.cursor[v] = jack.events[v];
                 }
+                std::array<uint32_t, maxVoices> data;
+                for (int v = 0; v < frame.width; ++v) {
+                    if (type == Trigger || type == Gate) {
+                        unsigned cur = frame.events[v];
+                        unsigned delta = cur - stream.cursor[v];
+                        changed |= delta != 0;
+                        if (type == Trigger) {
+                            data[v] = std::min(delta, maxTriggerDeltaPerPacket);
+                        } else {
+                            // Include the final state so held gates survive joining mid-note.
+                            data[v] = (std::min(delta, 8u) << 1) | (cur & 1);
+                        }
+                        stream.cursor[v] = cur;
+                    } else {
+                        float voltage = clampVoltage(frame.volts[v]);
+                        memcpy(&data[v], &voltage, sizeof(voltage));
+                    }
+                }
+                if (!changed && (!tick || type == Trigger))
+                    continue;
+                stream.width = frame.width;
+                stream.type = type;
+                if (batch.empty())
+                    batch.resize(2);
+                size_t off = batch.size();
+                batch.resize(off + recordHeader + frame.width * 4);
+                auto* rec = batch.data() + off;
+                memcpy(rec, stream.sendIdRaw, 16);
+                rec[16] = uint8_t(i);
+                rec[17] = uint8_t(type);
+                rec[18] = uint8_t(frame.width);
+                for (int v = 0; v < frame.width; ++v)
+                    writeBe32(rec + recordHeader + 4 * v, data[v]);
+                ++recCount;
             }
 
             if (recCount > 0) {
@@ -712,6 +732,12 @@ struct RemoteState {
                 if (json_unpack(json_array_get(chArr, i), "{s:s,s:i}", "name", &label, "type", &type) != 0 ||
                     type < CV || type > Pitch)
                     return false;
+                if (bank.mode[i] != type) {
+                    auto& jack = bank.signal[i];
+                    jack.beginWrite();
+                    jack.clearFrom(0, bank.mode[i]);
+                    jack.endWrite(0);
+                }
                 bank.configure(i, label, type);
             }
             bank.online = true;
@@ -719,42 +745,45 @@ struct RemoteState {
         return true;
     }
 
-    void applySignalBatch(const std::vector<uint8_t>& payload) {
-        if (payload.size() < 2)
-            return;
+    bool applySignalBatch(const std::vector<uint8_t>& payload) {
+        if (!signalBatch::valid(payload))
+            return false;
         uint16_t count = readBe16(payload.data());
-        if (size_t(count) * 22 + 2 != payload.size())
-            return;
-        for (uint16_t idx = 0; idx < count; ++idx) {
-            const uint8_t* rec = payload.data() + 2 + size_t(idx) * 22;
-            std::string sendId = bytesToHexId(rec);
-            int lane = rec[16];
-            int wireType = rec[17];
-            uint32_t data = readBe32(rec + 18);
-            if (lane < 0 || lane >= lanes)
+        size_t off = 2;
+        for (unsigned idx = 0; idx < count; ++idx) {
+            const auto* rec = payload.data() + off;
+            int lane = rec[16], type = rec[17], width = rec[18];
+            off += recordHeader + 4 * width;
+            auto it = banks.find(bytesToHexId(rec));
+            if (it == banks.end() || type != it->second->mode[lane])
                 continue;
-            auto it = banks.find(sendId);
-            if (it == banks.end())
-                continue;
-            auto& bank = *it->second;
-            int type = bank.mode[lane].load();
-            if (wireType != type)
-                continue;
-            if (type == Trigger) {
-                uint32_t delta = std::min<uint32_t>(data, maxTriggerDeltaPerPacket);
-                if (delta > 0)
-                    bank.events[lane] += delta;
-            } else if (type == Gate) {
-                bool high = (data != 0);
-                if ((bank.events[lane].load() % 2) != unsigned(high))
-                    ++bank.events[lane];
-                bank.volts[lane] = high ? 10.f : 0.f;
-            } else {
-                float value = 0.f;
-                memcpy(&value, &data, 4);
-                bank.volts[lane] = clampVoltage(value);
+            auto& jack = it->second->signal[lane];
+            jack.beginWrite();
+            jack.clearFrom(width, type);
+            for (int v = 0; v < width; ++v) {
+                uint32_t data = readBe32(rec + recordHeader + v * 4);
+                if (type == Trigger) {
+                    if (v >= jack.width.load(std::memory_order_relaxed))
+                        jack.triggerStart[v] = jack.events[v].load();
+                    if (data)
+                        jack.events[v] += std::min(data, maxTriggerDeltaPerPacket);
+                } else if (type == Gate) {
+                    unsigned edges = std::min(data >> 1, 8u);
+                    unsigned high = data & 1;
+                    if (((jack.events[v].load() + edges) & 1) != high)
+                        edges = high != (jack.events[v].load() & 1) ? 1 : 0;
+                    if (edges)
+                        jack.events[v] += edges;
+                    jack.volts[v] = high ? 10.f : 0.f;
+                } else {
+                    float value;
+                    memcpy(&value, &data, sizeof(value));
+                    jack.volts[v] = clampVoltage(value);
+                }
             }
+            jack.endWrite(width);
         }
+        return true;
     }
 };
 
@@ -824,7 +853,8 @@ void subscribePeer(Engine& e, const std::string& endpoint, const uint8_t roomPsk
         if (st == crypto::RecvStatus::Ok) {
             lastRx = now;
             if (msgType == msgSignal) {
-                remote.applySignalBatch(payload);
+                if (!remote.applySignalBatch(payload))
+                    return;
             } else if (msgType == msgDirectory) {
                 auto* doc = json_loadb(reinterpret_cast<const char*>(payload.data()), payload.size(),
                                        JSON_REJECT_DUPLICATES, nullptr);

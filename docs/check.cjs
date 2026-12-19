@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
  assert.equal(await p.locator('html').getAttribute('lang'),'en');
  assert.equal(await p.locator('#search').getAttribute('placeholder'),'Search chapters');
  await p.evaluate(()=>document.fonts.ready);
- assert.equal(await p.locator('nav a').count(),11);
+ assert.equal(await p.locator('nav a').count(),12);
  assert.equal(await p.locator('.rack button').count(),15);
  const states=[['theme','dark','connected'],['peer','dark','disconnected'],['theme','light','disconnected'],['peer','light','connected'],['theme','dark','connected']];
  for(const width of [1440,390,768,1152]){
@@ -25,12 +25,12 @@ const assert=require('node:assert/strict');
    const id=await a.getAttribute('href');
    await p.locator(id).waitFor({state:'visible'});
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+id);
-   if(id==='#lan'){
+   if(id==='#lan' || id==='#poly'){
     for(const lang of ['de','en']){
-     await p.locator('#lan a[lang='+lang+']').click();
-     const section=p.locator('#lan section[lang='+lang+']');
+     await p.locator(id+' a[lang='+lang+']').click();
+     const section=p.locator(id+' section[lang='+lang+']');
      await section.locator('h1').waitFor();
-     assert.equal(await p.locator('#lan section:visible').getAttribute('lang'),lang);
+     assert.equal(await p.locator(id+' section:visible').getAttribute('lang'),lang);
      assert.equal(await section.locator('h2').count(),5);
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
@@ -119,6 +119,10 @@ const assert=require('node:assert/strict');
    }
   }
  }
+ await p.goto(url+'#poly-de');
+ await p.reload();
+ await p.locator('#poly section[lang=de] h1').waitFor();
+ assert((await p.locator('#poly section:visible').innerText()).includes('128 unabhängige Werte'));
  await p.goto(url+'#lan-de');
  await p.reload();
  await p.locator('#lan section[lang=de] h1').waitFor();
@@ -131,9 +135,9 @@ const assert=require('node:assert/strict');
  await p.click('#next');assert.equal(await p.locator('#counter').innerText(),'1 / 15');
  await p.click('#prev');assert.equal(await p.locator('#counter').innerText(),'15 / 15');
  await p.fill('#search','heartbeat');await p.press('#search','Enter');await p.locator('#tech').waitFor({state:'visible'});
- await p.press('#search','Escape');assert.equal(await p.locator('nav a:visible').count(),11);
+ await p.press('#search','Escape');assert.equal(await p.locator('nav a:visible').count(),12);
  assert.deepEqual(errors,[]);
- console.log('Offline guide passed: 11 chapters, 15 overview controls, 34 module controls, 18 images, 4 theme/connection states, 4 widths, search');
+ console.log('Offline guide passed: 12 chapters, 15 overview controls, 34 module controls, 18 images, 4 theme/connection states, 4 widths, search');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
 

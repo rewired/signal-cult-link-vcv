@@ -34,7 +34,7 @@ int main() {
     auto* channel = &first->channels[0];
     std::thread writer([&] {
         for (int i = 0; i < 100000; ++i)
-            first->volts[0] = float(i);
+            first->signal[0].volts[0] = float(i);
     });
     for (int i = 0; i < 1000; ++i) {
         char id[33];
@@ -43,7 +43,7 @@ int main() {
         assert(e.sends.at(id).get() == channel->bank && e.sends.size() == 2);
     }
     writer.join();
-    assert(!e.sends.count(old) && first->volts[0] == 99999);
+    assert(!e.sends.count(old) && first->signal[0].volts[0] == 99999);
     assert(!e.source("bad", first->id));
 
     // Per-artist discovery cap prevents one peer from exhausting the whole discovery registry.

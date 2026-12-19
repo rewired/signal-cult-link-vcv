@@ -20,26 +20,26 @@ int main() {
     auto& brx=*b.source(a.artistId,atx.id);
     atx.configure(1,"Kick",Trigger);
     atx.configure(7,"Bass",Pitch);
-    atx.volts[0]=2.25f; atx.volts[7]=-1.75f; atx.volts[4]=6;
-    btx.volts[3]=-4.5f;
+    atx.signal[0].volts[0]=2.25f; atx.signal[7].volts[0]=-1.75f; atx.signal[4].volts[0]=6;
+    btx.signal[3].volts[0]=-4.5f;
     a.start(); b.start();
     auto ready=[&]{return a.connected && b.connected && a.subscribers && b.subscribers && a.peers && b.peers;};
     expect("Discovery",ready);
     expect("Directory and values",[&]{return brx.label(1)=="Kick" && brx.label(7)=="Bass"
-        && brx.mode[7]==Pitch && brx.volts[0]==2.25f && brx.volts[7]==-1.75f
-        && brx.volts[4]==6 && arx.volts[3]==-4.5f;});
-    atx.events[1]+=8; btx.events[5]+=3;
-    atx.events[2]+=2; btx.events[6]++;
-    expect("Impulse bursts and gate edges",[&]{return brx.events[1]==8 && arx.events[5]==3
-        && brx.events[2]==2 && arx.volts[6]==10;});
+        && brx.mode[7]==Pitch && brx.signal[0].volts[0]==2.25f && brx.signal[7].volts[0]==-1.75f
+        && brx.signal[4].volts[0]==6 && arx.signal[3].volts[0]==-4.5f;});
+    atx.signal[1].events[0]+=8; btx.signal[5].events[0]+=3;
+    atx.signal[2].events[0]+=2; btx.signal[6].events[0]++;
+    expect("Impulse bursts and gate edges",[&]{return brx.signal[1].events[0]==8 && arx.signal[5].events[0]==3
+        && brx.signal[2].events[0]==2 && arx.signal[6].volts[0]==10;});
     btx.configure(3,"Lead",Pitch);
-    btx.events[5]+=4;
-    expect("Rename",[&]{return ready() && arx.events[5]==7 && arx.label(3)=="Lead" && arx.volts[3]==-4.5f;});
+    btx.signal[5].events[0]+=4;
+    expect("Rename",[&]{return ready() && arx.signal[5].events[0]==7 && arx.label(3)=="Lead" && arx.signal[3].volts[0]==-4.5f;});
     b.stop();
-    expect("Offline",[&]{return !a.connected && arx.volts[6]==0 && arx.volts[3]==0;});
-    btx.events[5]+=10;
+    expect("Offline",[&]{return !a.connected && arx.signal[6].volts[0]==0 && arx.signal[3].volts[0]==0;});
+    btx.signal[5].events[0]+=10;
     b.start();
-    expect("Reconnect",[&]{return ready() && arx.volts[6]==10 && arx.volts[3]==-4.5f;});
-    ++btx.events[5];
-    expect("No replay",[&]{return arx.events[5]==8;});
+    expect("Reconnect",[&]{return ready() && arx.signal[6].volts[0]==10 && arx.signal[3].volts[0]==-4.5f;});
+    ++btx.signal[5].events[0];
+    expect("No replay",[&]{return arx.signal[5].events[0]==8;});
 }

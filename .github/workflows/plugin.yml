@@ -55,6 +55,7 @@ jobs:
           export TEST_JANSSON="$PWD/build/jansson/lib/libjansson.a"
           make settings-test handshake
           make probes
+          ./build/poly.exe
           ./build/pair.exe
           ./build/multi.exe
           ./build/transport.exe

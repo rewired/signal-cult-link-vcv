@@ -114,7 +114,8 @@ struct Session : FaceModule {
 };
 struct Send : FaceModule {
     const std::shared_ptr<Bank> bank = bridge.addSend();
-    dsp::SchmittTrigger edge[lanes];
+    static_assert(maxVoices == rack::engine::PORT_MAX_CHANNELS);
+    dsp::SchmittTrigger edge[lanes][maxVoices];
     Send() {
         config(0, lanes, 0, 0);
         for (int i = 0; i < lanes; i++)
@@ -146,17 +147,30 @@ struct Send : FaceModule {
     }
     void process(const ProcessArgs&) override {
         for (int i = 0; i < lanes; i++) {
-            float v = inputs[i].getVoltage();
-            bool rise = edge[i].process(v, 0.1f, 1.f);
+            auto& jack = bank->signal[i];
+            int width = std::clamp(inputs[i].getChannels(), 0, maxVoices);
+            int old = jack.width.load(std::memory_order_relaxed);
+            if (!width && !old)
+                continue;
             int type = bank->mode[i];
-            if (type == Trigger) {
-                if (rise)
-                    ++bank->events[i];
-            } else if (type == Gate) {
-                if ((bank->events[i] % 2) != edge[i].isHigh())
-                    ++bank->events[i];
-            } else
-                bank->volts[i] = clampVoltage(v);
+            jack.beginWrite();
+            for (int v = width; v < old; ++v)
+                edge[i][v].reset();
+            jack.clearFrom(width, type);
+            for (int v = 0; v < width; ++v) {
+                float value = clampVoltage(inputs[i].getVoltage(v));
+                bool rise = edge[i][v].process(value, 0.1f, 1.f);
+                if (type == Trigger) {
+                    if (rise)
+                        ++jack.events[v];
+                } else if (type == Gate) {
+                    if (bool(jack.events[v].load(std::memory_order_relaxed) & 1) != edge[i][v].isHigh())
+                        ++jack.events[v];
+                } else {
+                    jack.volts[v].store(value, std::memory_order_relaxed);
+                }
+            }
+            jack.endWrite(width);
         }
     }
 };
@@ -164,9 +178,30 @@ struct Receive : FaceModule {
     std::atomic<bool> muted[lanes]{};
     std::atomic<Channel*> route[lanes]{};
     Channel* previous[lanes]{};
-    int mode[lanes]{}, gap[lanes]{};
-    unsigned cursor[lanes]{};
-    dsp::PulseGenerator pulse[lanes];
+    int mode[lanes]{}, width[lanes]{};
+    struct Voice {
+        unsigned cursor = 0;
+        int gap = 0;
+        dsp::PulseGenerator pulse;
+        float process(int type, unsigned count, const ProcessArgs& args) {
+            unsigned pending = count - cursor;
+            if (type == Trigger && pending > 4)
+                cursor = count - 4;
+            else if (type == Gate && pending > 2)
+                cursor = count - ((pending % 2) ? 1u : 2u);
+            if (gap > 0)
+                --gap;
+            else if (cursor != count) {
+                ++cursor;
+                if (type == Trigger)
+                    pulse.trigger();
+                gap = int((type == Trigger ? 0.002f : 0.001f) * args.sampleRate);
+            }
+            bool high = type == Gate ? (cursor & 1) != 0 : pulse.process(args.sampleTime);
+            return high ? 10.f : 0.f;
+        }
+    };
+    Voice voices[lanes][maxVoices];
     Receive() {
         config(0, 0, lanes, 0);
         for (int i = 0; i < lanes; i++)
@@ -225,41 +260,43 @@ struct Receive : FaceModule {
     void process(const ProcessArgs& a) override {
         for (int i = 0; i < lanes; i++) {
             Channel* ch = route[i].load();
-            if (muted[i] || !ch || !ch->bank->online) {
+            auto& out = outputs[i];
+            bool online = ch && ch->bank->online;
+            if (!online || muted[i]) {
                 previous[i] = nullptr;
-                outputs[i].setVoltage(0);
+                int n = online ? ch->bank->signal[ch->index].width.load() : 0;
+                out.setChannels(std::max(1, n));
+                out.clearVoltages();
+                out.setVoltage(0.f);
                 continue;
             }
             auto& bank = *ch->bank;
             int k = ch->index;
             int type = bank.mode[k];
-            unsigned count = bank.events[k];
-            if (previous[i] != ch || mode[i] != type) {
-                previous[i] = ch;
-                mode[i] = type;
-                cursor[i] = count;
-                gap[i] = 0;
-                pulse[i].reset();
-            }
-            float value = clampVoltage(bank.volts[k]);
-            if (type == Trigger || type == Gate) {
-                // Prevent runaway backlog queues from rapid bursts.
-                unsigned pending = count - cursor[i];
-                if (type == Trigger && pending > 4)
-                    cursor[i] = count - 4;
-                else if (type == Gate && pending > 2)
-                    cursor[i] = count - ((pending % 2) ? 1u : 2u);
-                if (gap[i] > 0)
-                    --gap[i];
-                else if (cursor[i] != count) {
-                    ++cursor[i];
-                    pulse[i].trigger();
-                    gap[i] = int((type == Trigger ? 0.002f : 0.001f) * a.sampleRate);
+            SignalFrame frame;
+            if (!bank.signal[k].read(frame))
+                continue; // Keep the last complete set until the next sample.
+            bool reset = previous[i] != ch || mode[i] != type;
+            out.setChannels(std::max(1, frame.width));
+            if (!frame.width)
+                out.setVoltage(0.f);
+            for (int v = 0; v < frame.width; ++v) {
+                float value = clampVoltage(frame.volts[v]);
+                if (type == Trigger || type == Gate) {
+                    auto& voice = voices[i][v];
+                    if (reset || v >= width[i]) {
+                        voice = Voice{};
+                        voice.cursor = !reset && type == Trigger
+                                           ? bank.signal[k].triggerStart[v].load()
+                                           : frame.events[v];
+                    }
+                    value = voice.process(type, frame.events[v], a);
                 }
-                bool high = type == Gate ? cursor[i] % 2 != 0 : pulse[i].process(a.sampleTime);
-                value = high ? 10.f : 0.f;
+                out.setVoltage(value, v);
             }
-            outputs[i].setVoltage(value);
+            previous[i] = ch;
+            mode[i] = type;
+            width[i] = frame.width;
         }
     }
 };
