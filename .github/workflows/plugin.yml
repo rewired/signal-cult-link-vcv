@@ -18,12 +18,26 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+      - uses: actions/checkout@v6
+        with:
+          repository: akheron/jansson
+          ref: ed5cae4ed0621ef409510f94270c9f8f263736d0 # v2.14.1
+          path: build/jansson-src
+          persist-credentials: false
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-jansson make jq tar zstd unzip curl python
+            mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
+      - name: Expose MinGW to native Windows steps
+        shell: msys2 {0}
+        run: cygpath -w /mingw64/bin >> "$GITHUB_PATH"
+      - name: Build static Jansson for standalone tests
+        shell: pwsh
+        run: |
+          cmake -S build/jansson-src -B build/jansson -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DJANSSON_WITHOUT_TESTS=ON -DJANSSON_BUILD_DOCS=OFF -DJANSSON_BUILD_SHARED_LIBS=OFF
+          cmake --build build/jansson --target jansson
       - name: Verify Rack SDK, compile and test
         shell: msys2 {0}
         run: |
@@ -37,12 +51,12 @@ jobs:
           test -s "dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-win-x64.vcvplugin"
           g++ -std=c++17 tests/registry.cpp src/crypto.cpp -lws2_32 -lbcrypt -o build/registry.exe
           ./build/registry.exe
+          export TEST_JANSSON="$PWD/build/jansson/lib/libjansson.a"
           make settings-test handshake
           make probes
           ./build/pair.exe
           ./build/multi.exe
           ./build/transport.exe
-          cygpath -w /mingw64/bin >> "$GITHUB_PATH"
       - name: Verify transport and signals across two processes
         shell: pwsh
         run: ./tests/process.ps1

@@ -7,16 +7,17 @@ build/src/clock.cpp.o: FLAGS += -DLINK_PLATFORM_WINDOWS=1 -DASIO_STANDALONE=1
 FLAGS += -D_WIN32_WINNT=0x0A00 -O1 -g0
 LDFLAGS += -lavrt
 
+TEST_JANSSON ?= -ljansson
 .PHONY: probes
 probes: build/process.exe build/pair.exe build/transport.exe build/multi.exe build/handshake.exe
 build/%.exe: tests/%.cpp build/src/crypto.cpp.o build/src/clock.cpp.o build/src/network.cpp.o
-	g++ -std=c++17 $^ -lws2_32 -liphlpapi -lcrypt32 -lbcrypt -ljansson -lavrt -o $@
+	g++ -std=c++17 $^ -lws2_32 -liphlpapi -lcrypt32 -lbcrypt $(TEST_JANSSON) -lavrt -o $@
 
 .PHONY: settings-test
 settings-test: build/settings.exe
 	./build/settings.exe
 build/settings.exe: tests/settings.cpp build/src/settings.cpp.o build/src/crypto.cpp.o
-	$(CXX) -std=c++17 $^ -lws2_32 -lbcrypt -lcrypt32 -ljansson -o $@
+	$(CXX) -std=c++17 $^ -lws2_32 -lbcrypt -lcrypt32 $(TEST_JANSSON) -o $@
 
 .PHONY: registry handshake
 registry: build/registry.exe
