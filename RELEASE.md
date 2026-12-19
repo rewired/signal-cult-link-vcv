@@ -1,3 +1,7 @@
+### Changes in 0.0.2
+
+Separate banks with the new 2 HP Plate. Right-click to choose an accent or enter a hex color. This divider works without a network session.
+
 Signal Cult Link lets performers share transport and control signals across VCV Rack instances on a trusted local network. This first public preview is for Windows x64, tested with Rack Free 2.6.6.
 
 - **session** shares tempo, start, stop and reset via Ableton Link. Join on a beat, bar or 16-beat phrase.
@@ -14,7 +18,7 @@ Each remote directory may contain up to 64 SEND banks and 256 KiB. The process r
 
 ### Install and explore
 
-Close Rack and put **SignalCultLink-2.0.0.1-win-x64.vcvplugin** in `%LOCALAPPDATA%\Rack2\plugins-win-x64`. Restart Rack. The leading 2 in the package version identifies Rack 2. The project version is **0.0.1**.
+Close Rack and put **SignalCultLink-2.0.0.2-win-x64.vcvplugin** in `%LOCALAPPDATA%\Rack2\plugins-win-x64`. Restart Rack. The leading 2 in the package version identifies Rack 2. The project version is **0.0.2**.
 
 [Open the interactive manual](https://rewired.github.io/signal-cult-link-vcv/) or jump to [session](https://rewired.github.io/signal-cult-link-vcv/#session), [send](https://rewired.github.io/signal-cult-link-vcv/#send) or [receive](https://rewired.github.io/signal-cult-link-vcv/#receive).
 

@@ -1,11 +1,13 @@
-# Signal Cult Link · 0.0.1
+# Signal Cult Link · 0.0.2
+
+[Plate](https://rewired.github.io/signal-cult-link-vcv/#plate) · Separate banks with the new 2 HP Plate. Right-click to choose an accent or enter a hex color. This divider works without a network session.
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.2)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.1).
+version with the Rack ABI major (2.0.0.2).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Use only a trusted, isolated LAN. Testing so far covers
 multiple local processes on one computer.
@@ -77,7 +79,7 @@ Each remote directory may contain up to 64 SEND banks and 256 KiB. The process r
 
 Connect LAN on each instance. Use the SESSION peer count to check Ableton Link.
 CONNECTED reports the separate OSC channel subscriptions. The internal version
-is 0.0.1. Network access is opt-in and playback is never saved as running.
+is 0.0.2. Network access is opt-in and playback is never saved as running.
 
 - RUN or a rising edge on its TRIG input starts everyone at 1.1.1 on the
   chosen grid. Press again to cancel ARMED or stop PLAY. Stop is immediate.

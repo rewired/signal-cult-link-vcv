@@ -1,5 +1,7 @@
 // Coordinates use the actual Rack panel grid. Positive numbers put the pin on the right.
 const modules={
+ plate:{width:30,exercise:"Put Plate between two SEND banks. Right-click it, choose Accent and select Yellow. Save and reopen the patch. The yellow divider stays in place without changing the signals.",
+ steps:[[10,46,10,305,1,"Accent","Mark a boundary","Right-click Plate and choose Accent. Choose a preset or type a hex color such as #6491FF in the custom field.","Default adapts the blue to the panel theme. Your custom color stays fixed."]]},
  session:{width:210,exercise:"With the other musicians’ agreement, select BAR and press RUN once. At 120 BPM the display advances every half second. Count four beats between BAR pulses and four bars between PHRASE pulses. Press RUN again to stop.",
  steps:[
  [131,10,64,23,1,"LAN OFF / LAN ON","Join the network","Click LAN OFF to enable local networking. Click LAN ON and choose Disconnect LAN to leave without stopping the others.","LAN ON means the interface is enabled. Check LINK and RX at the bottom to see who is connected."],
@@ -45,6 +47,7 @@ const modules={
 };
 const captures=@@CAPTURES@@;
 const panelNotes={
+ plate:{connected:'The divider works without a session.',disconnected:''},
  session:{
   connected:'Keys is connected. LINK and RX both read 1.',
   disconnected:'Keys has left. LINK and RX both read 0. LAN stays on and playback continues.'
@@ -86,6 +89,7 @@ function moduleTour(id,{width,steps,exercise}){
   section.classList.toggle('lost',offline);
  }
  panelOptions(section,state,showPanel);
+ if(id==='plate') section.querySelector('[data-peer]').parentElement.remove();
  showPanel();
  let selected=0;
  const marks=[],items=[];

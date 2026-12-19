@@ -14,7 +14,7 @@ assets.update(version=manifest["internalVersion"], abi=manifest["version"],
               logo=uri(root / "res/brand/signal-cult-dark.svg", "image/svg+xml"),
               ofl=html.escape((docs / "Oxanium-OFL.txt").read_text(encoding="utf-8")))
 panels = {m["slug"].lower(): {theme: uri(docs / (m["slug"].lower() + "-" + theme + ".png"), "image/png")
-          for theme in ("light","dark","offline","offline-dark")} for m in manifest["modules"]}
+          for theme in (("light","dark") if m["slug"]=="Plate" else ("light","dark","offline","offline-dark"))} for m in manifest["modules"]}
 assets["modules_css"] = (docs / "modules.css").read_text(encoding="utf-8")
 assets["modules_js"] = (docs / "modules.js").read_text(encoding="utf-8").replace("@@CAPTURES@@", json.dumps(panels))
 for name, value in assets.items():

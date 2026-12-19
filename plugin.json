@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultLink",
   "name": "Signal Cult Link",
-  "version": "2.0.0.1",
-  "internalVersion": "0.0.1",
+  "version": "2.0.0.2",
+  "internalVersion": "0.0.2",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
   "sourceUrl": "https://github.com/rewired/signal-cult-link-vcv",
@@ -34,6 +34,15 @@
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#receive",
       "description": "Route eight control signals from remote SEND banks with independent mutes"
+    },
+    {
+      "slug": "Plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
+      "name": "Plate",
+      "description": "2 HP spacer with a customizable accent line",
+      "tags": [
+        "Blank"
+      ]
     }
   ],
   "brand": "Signal Cult Link",

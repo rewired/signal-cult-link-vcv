@@ -306,9 +306,11 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
 }
 #include "panels.inc"
 } // namespace
+#include "plate.hpp"
 void init(Plugin* p) {
     instance = p;
     p->addModel(createModel<Session, Panel<Session>>("Session"));
     p->addModel(createModel<Send, Panel<Send>>("Send"));
     p->addModel(createModel<Receive, Panel<Receive>>("Receive"));
+    p->addModel(createModel<plates::Plate, plates::Panel>("Plate"));
 }
