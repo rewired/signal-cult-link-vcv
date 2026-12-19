@@ -32,4 +32,4 @@ Tests cover multiple processes and three local participants on one computer. Two
 
 If upgrading from the early numeric routing prototype, update all participants, reassign receive sources and save your patches.
 
-**SignalCultLink-0.0.1-source.zip** includes the pinned submodules. **SHA256SUMS.txt** covers the plugin, standalone manual and complete source archive.
+**SignalCultLink-0.0.2-source.zip** includes the pinned submodules. **SHA256SUMS.txt** covers the plugin, standalone manual and complete source archive.
