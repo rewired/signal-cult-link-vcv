@@ -1,0 +1,1320 @@
+{
+  "version": "2.6.6",
+  "zoom": -0.25,
+  "gridOffset": [
+    -1.0,
+    -0.1
+  ],
+  "modules": [
+    {
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#8b4ade",
+          "#343438",
+          "#bf702e",
+          "#d1d1d5"
+        ]
+      },
+      "id": 1,
+      "pos": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCultLink",
+      "model": "Session",
+      "version": "2.0.0.4",
+      "pos": [
+        4,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "artistId": "1371b46938c3505588fcec6623098430",
+        "artist": "PC A",
+        "accent": 3
+      }
+    },
+    {
+      "id": 3,
+      "plugin": "Bogaudio",
+      "model": "Bogaudio-PolyCon",
+      "version": "2.6.47",
+      "pos": [
+        18,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 16.0
+        },
+        {
+          "id": 1,
+          "value": -0.06666666666666667
+        },
+        {
+          "id": 2,
+          "value": -0.058333333333333334
+        },
+        {
+          "id": 3,
+          "value": -0.05
+        },
+        {
+          "id": 4,
+          "value": -0.041666666666666664
+        },
+        {
+          "id": 5,
+          "value": -0.03333333333333333
+        },
+        {
+          "id": 6,
+          "value": -0.025
+        },
+        {
+          "id": 7,
+          "value": -0.016666666666666666
+        },
+        {
+          "id": 8,
+          "value": -0.008333333333333333
+        },
+        {
+          "id": 9,
+          "value": 0.0
+        },
+        {
+          "id": 10,
+          "value": 0.008333333333333333
+        },
+        {
+          "id": 11,
+          "value": 0.016666666666666666
+        },
+        {
+          "id": 12,
+          "value": 0.025
+        },
+        {
+          "id": 13,
+          "value": 0.03333333333333333
+        },
+        {
+          "id": 14,
+          "value": 0.041666666666666664
+        },
+        {
+          "id": 15,
+          "value": 0.05
+        },
+        {
+          "id": 16,
+          "value": 0.058333333333333334
+        }
+      ],
+      "data": {
+        "range_offset": 0.0,
+        "range_scale": 10.0
+      }
+    },
+    {
+      "id": 4,
+      "plugin": "Fundamental",
+      "model": "LFO",
+      "version": "2.6.4",
+      "pos": [
+        26,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 1.0
+        },
+        {
+          "id": 5,
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "plugin": "Fundamental",
+      "model": "Gates",
+      "version": "2.6.4",
+      "pos": [
+        35,
+        0
+      ],
+      "params": []
+    },
+    {
+      "id": 6,
+      "plugin": "Fundamental",
+      "model": "VCA-1",
+      "version": "2.6.4",
+      "pos": [
+        40,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "plugin": "Fundamental",
+      "model": "VCA-1",
+      "version": "2.6.4",
+      "pos": [
+        43,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "plugin": "Fundamental",
+      "model": "VCA-1",
+      "version": "2.6.4",
+      "pos": [
+        46,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "plugin": "SignalCultLink",
+      "model": "Send",
+      "version": "2.0.0.4",
+      "pos": [
+        49,
+        0
+      ],
+      "params": [],
+      "data": {
+        "id": "6f2c0b3052c856cba9ada2028059875c",
+        "name": "From A",
+        "channels": [
+          {
+            "name": "Waves",
+            "type": 0
+          },
+          {
+            "name": "Pitch",
+            "type": 3
+          },
+          {
+            "name": "Gates",
+            "type": 2
+          },
+          {
+            "name": "Triggers",
+            "type": 1
+          },
+          {
+            "name": "Spare 5",
+            "type": 0
+          },
+          {
+            "name": "Spare 6",
+            "type": 0
+          },
+          {
+            "name": "Spare 7",
+            "type": 0
+          },
+          {
+            "name": "Spare 8",
+            "type": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "plugin": "SignalCultLink",
+      "model": "Receive",
+      "version": "2.0.0.4",
+      "pos": [
+        61,
+        0
+      ],
+      "params": [],
+      "data": {
+        "routes": [
+          {
+            "name": "Waves",
+            "type": 0,
+            "artistId": "813e9f05b014532fa928f059a1548037",
+            "sendId": "3449379727d95267886978c79669a5af",
+            "channel": 0,
+            "artist": "PC B",
+            "send": "From B"
+          },
+          {
+            "name": "Pitch",
+            "type": 3,
+            "artistId": "813e9f05b014532fa928f059a1548037",
+            "sendId": "3449379727d95267886978c79669a5af",
+            "channel": 1,
+            "artist": "PC B",
+            "send": "From B"
+          },
+          {
+            "name": "Gates",
+            "type": 2,
+            "artistId": "813e9f05b014532fa928f059a1548037",
+            "sendId": "3449379727d95267886978c79669a5af",
+            "channel": 2,
+            "artist": "PC B",
+            "send": "From B"
+          },
+          {
+            "name": "Triggers",
+            "type": 1,
+            "artistId": "813e9f05b014532fa928f059a1548037",
+            "sendId": "3449379727d95267886978c79669a5af",
+            "channel": 3,
+            "artist": "PC B",
+            "send": "From B"
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "muteMask": 0
+      }
+    },
+    {
+      "id": 11,
+      "plugin": "Fundamental",
+      "model": "Gates",
+      "version": "2.6.4",
+      "pos": [
+        73,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": -3.321928
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "plugin": "Fundamental",
+      "model": "Viz",
+      "version": "2.6.4",
+      "pos": [
+        78,
+        0
+      ],
+      "params": []
+    },
+    {
+      "id": 13,
+      "plugin": "Fundamental",
+      "model": "Viz",
+      "version": "2.6.4",
+      "pos": [
+        81,
+        0
+      ],
+      "params": []
+    },
+    {
+      "id": 14,
+      "plugin": "Fundamental",
+      "model": "Viz",
+      "version": "2.6.4",
+      "pos": [
+        84,
+        0
+      ],
+      "params": []
+    },
+    {
+      "id": 15,
+      "plugin": "Fundamental",
+      "model": "Viz",
+      "version": "2.6.4",
+      "pos": [
+        87,
+        0
+      ],
+      "params": []
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        4,
+        1
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 2,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": 4,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": 10,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": 13,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": 24,
+            "zoom": -0.2
+          },
+          {
+            "moduleId": 26,
+            "zoom": -0.2
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        7,
+        1
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 2,
+            "text": "PC A  RUN / RST",
+            "x": 31.5,
+            "y": 1.0,
+            "width": 147.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 3,
+            "text": "Pitch A",
+            "x": 22.5,
+            "y": 1.0,
+            "width": 75.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 4,
+            "text": "Waves A",
+            "x": 30.0,
+            "y": 1.0,
+            "width": 75.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 5,
+            "text": "Edges",
+            "x": 9.0,
+            "y": 1.0,
+            "width": 57.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 6,
+            "text": "CV",
+            "x": 7.5,
+            "y": 1.0,
+            "width": 30.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 7,
+            "text": "Gate",
+            "x": 1.5,
+            "y": 1.0,
+            "width": 42.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 8,
+            "text": "Trig",
+            "x": 1.5,
+            "y": 1.0,
+            "width": 42.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 9,
+            "text": "TX A to B",
+            "x": 43.5,
+            "y": 1.0,
+            "width": 93.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 10,
+            "text": "RX from B",
+            "x": 43.5,
+            "y": 1.0,
+            "width": 93.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 11,
+            "text": "Flash",
+            "x": 9.0,
+            "y": 1.0,
+            "width": 57.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 12,
+            "text": "R CV",
+            "x": 1.5,
+            "y": 1.0,
+            "width": 42.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 13,
+            "text": "R V",
+            "x": 3.0,
+            "y": 1.0,
+            "width": 39.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 14,
+            "text": "R G",
+            "x": 3.0,
+            "y": 1.0,
+            "width": 39.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 15,
+            "text": "R T",
+            "x": 3.0,
+            "y": 1.0,
+            "width": 39.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 24,
+            "text": "CV / Pitch",
+            "x": 46.5,
+            "y": 1.0,
+            "width": 102.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 25,
+            "text": "Gate / Flash",
+            "x": 37.5,
+            "y": 1.0,
+            "width": 120.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 20,
+            "text": "CV tap",
+            "x": 4.5,
+            "y": 1.0,
+            "width": 66.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 21,
+            "text": "V tap",
+            "x": 9.0,
+            "y": 1.0,
+            "width": 57.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 22,
+            "text": "G tap",
+            "x": 9.0,
+            "y": 1.0,
+            "width": 57.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 23,
+            "text": "T tap",
+            "x": 9.0,
+            "y": 1.0,
+            "width": 57.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 26,
+            "text": "RX tone",
+            "x": 30.0,
+            "y": 1.0,
+            "width": 75.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffba97",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 27,
+            "text": "RX env",
+            "x": 34.5,
+            "y": 1.0,
+            "width": 66.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffba97",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 28,
+            "text": "Vol",
+            "x": 3.0,
+            "y": 1.0,
+            "width": 39.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffba97",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 29,
+            "text": "Listen",
+            "x": 4.5,
+            "y": 1.0,
+            "width": 66.0,
+            "size": 13.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#ffba97",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    },
+    {
+      "id": 24,
+      "plugin": "Fundamental",
+      "model": "Scope",
+      "version": "2.6.4",
+      "pos": [
+        10,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 2.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": -1.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "plugin": "Fundamental",
+      "model": "Scope",
+      "version": "2.6.4",
+      "pos": [
+        23,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": -6.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": -3.0
+        },
+        {
+          "id": 4,
+          "value": -1.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "plugin": "Fundamental",
+      "model": "Split",
+      "version": "2.6.4",
+      "pos": [
+        36,
+        1
+      ],
+      "params": []
+    },
+    {
+      "id": 21,
+      "plugin": "Fundamental",
+      "model": "Split",
+      "version": "2.6.4",
+      "pos": [
+        41,
+        1
+      ],
+      "params": []
+    },
+    {
+      "id": 22,
+      "plugin": "Fundamental",
+      "model": "Split",
+      "version": "2.6.4",
+      "pos": [
+        46,
+        1
+      ],
+      "params": []
+    },
+    {
+      "id": 23,
+      "plugin": "Fundamental",
+      "model": "Split",
+      "version": "2.6.4",
+      "pos": [
+        51,
+        1
+      ],
+      "params": []
+    },
+    {
+      "id": 26,
+      "plugin": "Fundamental",
+      "model": "VCO",
+      "version": "2.6.4",
+      "pos": [
+        56,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "version": "2.6.4",
+      "pos": [
+        65,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.24
+        },
+        {
+          "id": 1,
+          "value": 0.25
+        },
+        {
+          "id": 2,
+          "value": 0.7
+        },
+        {
+          "id": 3,
+          "value": 0.27
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "plugin": "Fundamental",
+      "model": "VCA-1",
+      "version": "2.6.4",
+      "pos": [
+        74,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.12
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "plugin": "Core",
+      "model": "AudioInterface2",
+      "version": "2.6.6",
+      "pos": [
+        77,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "audio": {}
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 3,
+      "outputId": 0,
+      "inputModuleId": 4,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 2,
+      "outputId": 5,
+      "inputModuleId": 4,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 3,
+      "outputModuleId": 4,
+      "outputId": 3,
+      "inputModuleId": 5,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 4,
+      "outputModuleId": 2,
+      "outputId": 2,
+      "inputModuleId": 6,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 5,
+      "outputModuleId": 4,
+      "outputId": 0,
+      "inputModuleId": 6,
+      "inputId": 1,
+      "color": "#00b56e"
+    },
+    {
+      "id": 6,
+      "outputModuleId": 2,
+      "outputId": 2,
+      "inputModuleId": 7,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 7,
+      "outputModuleId": 4,
+      "outputId": 3,
+      "inputModuleId": 7,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 8,
+      "outputModuleId": 2,
+      "outputId": 2,
+      "inputModuleId": 8,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 9,
+      "outputModuleId": 5,
+      "outputId": 1,
+      "inputModuleId": 8,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 10,
+      "outputModuleId": 10,
+      "outputId": 3,
+      "inputModuleId": 11,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 11,
+      "outputModuleId": 6,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 12,
+      "outputModuleId": 10,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 13,
+      "outputModuleId": 3,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 1,
+      "color": "#ffb437"
+    },
+    {
+      "id": 14,
+      "outputModuleId": 10,
+      "outputId": 1,
+      "inputModuleId": 13,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 15,
+      "outputModuleId": 7,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 16,
+      "outputModuleId": 10,
+      "outputId": 2,
+      "inputModuleId": 14,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 17,
+      "outputModuleId": 8,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 3,
+      "color": "#3695ef"
+    },
+    {
+      "id": 18,
+      "outputModuleId": 11,
+      "outputId": 4,
+      "inputModuleId": 15,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 19,
+      "outputModuleId": 20,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 20,
+      "outputModuleId": 21,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 1,
+      "color": "#ffb437"
+    },
+    {
+      "id": 21,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 25,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 22,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 25,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 23,
+      "outputModuleId": 10,
+      "outputId": 0,
+      "inputModuleId": 20,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 24,
+      "outputModuleId": 10,
+      "outputId": 1,
+      "inputModuleId": 21,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 25,
+      "outputModuleId": 10,
+      "outputId": 2,
+      "inputModuleId": 22,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 26,
+      "outputModuleId": 11,
+      "outputId": 4,
+      "inputModuleId": 23,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 27,
+      "outputModuleId": 21,
+      "outputId": 0,
+      "inputModuleId": 26,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 28,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 27,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 29,
+      "outputModuleId": 26,
+      "outputId": 0,
+      "inputModuleId": 28,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 30,
+      "outputModuleId": 27,
+      "outputId": 0,
+      "inputModuleId": 28,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 31,
+      "outputModuleId": 28,
+      "outputId": 0,
+      "inputModuleId": 29,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 32,
+      "outputModuleId": 28,
+      "outputId": 0,
+      "inputModuleId": 29,
+      "inputId": 1,
+      "color": "#f3374b"
+    }
+  ]
+}

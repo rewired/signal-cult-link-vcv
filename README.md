@@ -2,6 +2,10 @@
 
 **Windows preview** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
+[Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip) · [English instructions](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+
+Extract the archive and open the matching PC A or PC B patch on each computer. The saved routes carry 16 channels each of CV, V/OCT, gates and triggers in both directions. Select a private adapter on each computer and share the key privately.
+
 Upgrade both computers together. The polyphonic signal format and SCLD v3 discovery require 0.0.4 on every participant. SCL2 encryption is unchanged. Existing patches retain their routing. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)

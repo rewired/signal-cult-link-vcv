@@ -8,6 +8,14 @@ Look for **POLY 16** on SEND and **CV x16** on RECEIVE. Mute silences the entire
 
 Install 0.0.4 on all participants. Discovery and signal records changed, so 0.0.3 and earlier cannot join. SCL2 encryption and the patch format remain unchanged. Existing routes, names, mutes and local keys carry over. Check existing polyphonic inputs before playing. Earlier versions forwarded only voice one. Use Split to select that voice if you need the previous behavior. Ableton Link sync remains optional and uses unencrypted UDP independently of the room.
 
+### Two-way LAN16 test
+
+[Download the LAN16 test kit (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip) · [English guide](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+
+Extract the ZIP before opening `LAN16 - PC A.vcv` on A and `LAN16 - PC B.vcv` on B. Each direction carries 16 channels each of CV, V/OCT, gates and triggers. The ZIP includes the offline visual manual `Signal Cult Link.html`, English and German instructions and the Inklen preset `signal cult.vcvm`. Install VCV Free, Bogaudio, Inklen Cable Colour Key and Stoermelder PackOne on both computers. Choose a private network adapter and share your session key privately. The patches contain no key or audio device selection.
+
+Both directions were tested with two local Rack instances. This documentation and patch update keeps the original plugin DLL.
+
 ### Installation and files
 
 Close Rack and place `SignalCultLink-2.0.0.4-win-x64.vcvplugin` in `%LOCALAPPDATA%/Rack2/plugins-win-x64` on each computer. Leave it packed and restart Rack. Tested locally with Rack Free 2.6.6. Physical two-computer LAN validation is pending.

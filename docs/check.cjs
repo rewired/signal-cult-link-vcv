@@ -31,7 +31,16 @@ const assert=require('node:assert/strict');
      const section=p.locator(id+' section[lang='+lang+']');
      await section.locator('h1').waitFor();
      assert.equal(await p.locator(id+' section:visible').getAttribute('lang'),lang);
-     assert.equal(await section.locator('h2').count(),5);
+     assert.equal(await section.locator('h2').count(),id==='#lan'?8:5);
+     if(id==='#lan'){
+      const download=section.locator('a[href$="-LAN16.zip"]');
+      assert.equal(await download.getAttribute('href'),'https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip');
+      assert(await download.isVisible());
+      for(const role of ['A','B'])assert((await section.innerText()).includes('LAN16 - PC '+role+'.vcv'));
+      await section.locator('summary').click();
+      assert(await section.locator('details h2').first().isVisible());
+      await section.locator('summary').click();
+     }
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
    }
