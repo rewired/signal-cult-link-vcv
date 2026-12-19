@@ -64,15 +64,18 @@ struct Probe:widget::Widget {
         if (role) {
             // Two independent Rack processes with a shared test key and Link enabled.
             // Each receives the other process's PHASE through SEND channel one.
-            static bool started=false, remote=false, running=false;
+            static bool remote=false, running=false;
+            static double pressedAt=0;
             static int wraps=0;
             static float last=0;
             static double launch=0;
             double now=glfwGetTime();
-            if (role=='A' && !started && now>5.) {
-                transport->params[0].setValue(1);
-                started=true;
-            } else if (started) transport->params[0].setValue(0);
+            // One UI frame can be shorter than a Rack fallback audio block.
+            // Simulate one human press, independent of the display refresh rate.
+            if (role=='A' && now>5.) {
+                if (!pressedAt) pressedAt=now;
+                transport->params[0].setValue(now-pressedAt<0.2 ? 1.f : 0.f);
+            }
             float phase=transport->outputs[3].getVoltage();
             float rx=panels[2]->module->outputs[0].getVoltage();
             if (transport->outputs[2].getVoltage()>5) {
