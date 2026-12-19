@@ -5,42 +5,46 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'res/brand/**'
       - 'plugin.json'
+      - 'shared'
       - '.github/workflows/manual.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Build the standalone manual
-        run: |
-          python3 docs/build.py
-          mkdir _site
-          cp "Signal Cult Link.html" _site/index.html
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
+  build-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build lightweight web site and self-contained offline manual
+        run: |
+          python3 shared/kit/docs/build_manual.py --config docs/manual.json --site _site --offline "Signal Cult Link.html"
+      - name: Verify manual with Playwright QA gate
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node shared/kit/docs/check_manual.cjs --site _site --offline "Signal Cult Link.html" --extra docs/check-extra.cjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

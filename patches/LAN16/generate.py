@@ -40,7 +40,7 @@ def build(role, personal):
                            inputModuleId=dst, inputId=port, color=color))
 
     add(2,"Session",14,f"PC {role}  RUN / RST",[0,0,0,0,0],
-        dict(artistId=identity(role,"artist"),artist=f"PC {role}",accent=3),"SignalCultLink")
+        dict(artistId=identity(role,"artist"),artist=f"PC {role}",accent="blue"),"SignalCultLink")
     # 16 semitones, in opposite directions. The same vector sets the LFO rates.
     direction = 1 if role=="A" else -1
     add(3,"Bogaudio-PolyCon",8,"Pitch "+role,[16]+[direction*(i-8)/120 for i in range(16)],

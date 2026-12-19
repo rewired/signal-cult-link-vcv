@@ -1,4 +1,5 @@
 #include <rack.hpp>
+#include <sc/ui.hpp>
 #include "engine.hpp"
 #include <cstdio>
 #include "settings.hpp"
@@ -6,7 +7,7 @@ using namespace rack;
 namespace {
 ::Engine bridge;
 Plugin* instance = nullptr;
-std::atomic<int> accent{4};
+std::atomic<size_t> accent{sc::defaultAccentIndex(sc::ProductId::Link)};
 
 std::string securityConfigPath() {
     return asset::user("SignalCultLink-security.json");
@@ -19,39 +20,20 @@ void saveLocalSecurity() {
         WARN("Signal Cult Link could not save local security settings");
 }
 
-struct FaceModule : Module {
-    std::array<float, 4> slots{};
-    FaceModule() {
-        for (auto& a : slots)
-            a = random::uniform() * 1.5707963f;
-    }
-    json_t* saveFace(json_t* data) {
-        auto* list = json_array();
-        for (float angle : slots)
-            json_array_append_new(list, json_real(angle));
-        json_object_set_new(data, "screws", list);
-        return data;
-    }
-    void loadFace(json_t* data) {
-        auto* list = json_object_get(data, "screws");
-        if (json_array_size(list) == 4)
-            for (int i = 0; i < 4; i++)
-                slots[i] = json_number_value(json_array_get(list, i));
-    }
-};
+using FaceModule = sc::ModuleBase;
 struct Session : FaceModule {
     enum { RUN, RST, GRID, DOWN, UP, PARAMS };
     enum { CLK, BAR, RUN_OUT, PHASE, PHRASE, RESET_OUT, OUTPUTS };
     json_t* dataToJson() override {
         std::lock_guard lock(bridge.guard);
-        return saveFace(json_pack("{s:s,s:s,s:i}", "artistId", bridge.artistId.c_str(), "artist",
-                                  bridge.artist.c_str(), "accent", accent.load()));
+        const size_t idx = accent.load(std::memory_order_relaxed) % sc::kAccentColors.size();
+        return json_pack("{s:s,s:s,s:s}", "artistId", bridge.artistId.c_str(), "artist",
+                         bridge.artist.c_str(), "accent", sc::kAccentColors[idx].id);
     }
     void dataFromJson(json_t* data) override {
-        loadFace(data);
-        auto* color = json_object_get(data, "accent");
-        if (json_is_integer(color))
-            accent = std::clamp(int(json_integer_value(color)), 0, 5);
+        if (const int idx = sc::findAccentIndexById(json_string_value(json_object_get(data, "accent")));
+            idx >= 0)
+            accent.store(static_cast<size_t>(idx), std::memory_order_relaxed);
         const char *id = nullptr, *name = nullptr;
         if (!json_unpack(data, "{s:s,s:s}", "artistId", &id, "artist", &name))
             bridge.identify(id, name);
@@ -127,11 +109,10 @@ struct Send : FaceModule {
         for (int i = 0; i < lanes; i++)
             json_array_append_new(
                 list, json_pack("{s:s,s:i}", "name", bank->label(i).c_str(), "type", int(bank->mode[i])));
-        return saveFace(json_pack("{s:s,s:s,s:o}", "id", bridge.sendId(*bank).c_str(), "name",
-                                  bank->title().c_str(), "channels", list));
+        return json_pack("{s:s,s:s,s:o}", "id", bridge.sendId(*bank).c_str(), "name",
+                         bank->title().c_str(), "channels", list);
     }
     void dataFromJson(json_t* data) override {
-        loadFace(data);
         const char *id = nullptr, *title = nullptr;
         if (!json_unpack(data, "{s:s,s:s}", "id", &id, "name", &title)) {
             bridge.restoreSendId(bank, id);
@@ -230,10 +211,9 @@ struct Receive : FaceModule {
         for (int i = 0; i < lanes; i++)
             if (muted[i])
                 mask |= 1 << i;
-        return saveFace(json_pack("{s:o,s:i}", "routes", list, "muteMask", mask));
+        return json_pack("{s:o,s:i}", "routes", list, "muteMask", mask);
     }
     void dataFromJson(json_t* data) override {
-        loadFace(data);
         for (int i = 0; i < lanes; i++) {
             muted[i] = json_integer_value(json_object_get(data, "muteMask")) & (1 << i);
             route[i] = nullptr;

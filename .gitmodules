@@ -1,3 +1,6 @@
 [submodule "dep/link"]
 	path = dep/link
 	url = https://github.com/Ableton/link.git
+[submodule "shared"]
+	path = shared
+	url = https://github.com/rewired/signal-cult-vcv.git

@@ -1,87 +1,26 @@
-// Panel palette and screw geometry follow the Patchport style guide.
-NVGcolor rgb(int c) {
-    return nvgRGB(c >> 16, (c >> 8) & 255, c & 255);
-}
+// Panel palette, brand chrome, screws, and tooltips come from shared/kit (sc::ui).
+NVGcolor rgb(int c) { return sc::rgbHex(c); }
 NVGcolor panelGray(int l, int d) {
-    int c = settings::preferDarkPanels ? d : l;
-    return nvgRGB(c, c, c);
+    return sc::panelGray(static_cast<unsigned char>(l), static_cast<unsigned char>(d));
 }
 NVGcolor accentColor(bool dark) {
-    constexpr int swatches[2][6] = {{0xac2524, 0x7c5c00, 0x117237, 0x264dbc, 0x007062, 0x902e9f},
-                                    {0xff5b53, 0xffd714, 0x47d56b, 0x6491ff, 0x20e6c1, 0xe36cf4}};
-    return rgb(swatches[dark][accent.load()]);
+    return sc::accentColor(accent.load(std::memory_order_relaxed), dark);
 }
 struct Hotspot : widget::OpaqueWidget {
     std::function<void()> action;
     std::function<std::string()> hint;
-    ui::Tooltip* tip = nullptr;
-    ~Hotspot() override { close(); }
-    void close() {
-        if (tip)
-            tip->requestDelete();
-        tip = nullptr;
-    }
+    sc::ui::TooltipOwner tooltip;
     void onEnter(const EnterEvent&) override {
-        if (!tip && settings::tooltips) {
-            tip = new ui::Tooltip;
-            tip->text = hint();
-            APP->scene->addChild(tip);
-        }
+        if (settings::tooltips && hint)
+            tooltip.open(hint());
     }
-    void onLeave(const LeaveEvent&) override { close(); }
+    void onLeave(const LeaveEvent&) override { tooltip.close(); }
     void onButton(const ButtonEvent& e) override {
         if (e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS) {
-            close();
+            tooltip.close();
             e.consume(this);
             action();
         }
-    }
-};
-struct PanelScrew : widget::TransparentWidget {
-    FaceModule* face = nullptr;
-    int index = 0;
-
-    void draw(const DrawArgs& args) override {
-        auto* vg = args.vg;
-        const auto center = box.size.div(2.f);
-        nvgSave(vg);
-        nvgTranslate(vg, center.x, center.y);
-
-        nvgBeginPath(vg);
-        nvgCircle(vg, 0.f, .45f, 6.2f);
-        nvgFillColor(vg, panelGray(136, 18));
-        nvgFill(vg);
-
-        nvgBeginPath(vg);
-        nvgCircle(vg, 0.f, 0.f, 5.85f);
-        nvgFillPaint(vg,
-                     nvgLinearGradient(vg, 0.f, -5.85f, 0.f, 5.85f, panelGray(249, 104), panelGray(151, 38)));
-        nvgFill(vg);
-
-        nvgBeginPath(vg);
-        nvgCircle(vg, 0.f, 0.f, 5.15f);
-        nvgFillPaint(vg,
-                     nvgLinearGradient(vg, 0.f, -5.15f, 0.f, 5.15f, panelGray(227, 70), panelGray(191, 55)));
-        nvgFill(vg);
-
-        nvgRotate(vg, face ? face->slots[index] : 0.4f * index);
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, -.62f, -3.55f);
-        nvgLineTo(vg, .62f, -3.55f);
-        nvgLineTo(vg, 1.03f, -1.03f);
-        nvgLineTo(vg, 3.55f, -.62f);
-        nvgLineTo(vg, 3.55f, .62f);
-        nvgLineTo(vg, 1.03f, 1.03f);
-        nvgLineTo(vg, .62f, 3.55f);
-        nvgLineTo(vg, -.62f, 3.55f);
-        nvgLineTo(vg, -1.03f, 1.03f);
-        nvgLineTo(vg, -3.55f, .62f);
-        nvgLineTo(vg, -3.55f, -.62f);
-        nvgLineTo(vg, -1.03f, -1.03f);
-        nvgClosePath(vg);
-        nvgFillColor(vg, panelGray(122, 18));
-        nvgFill(vg);
-        nvgRestore(vg);
     }
 };
 struct Ink {
@@ -145,7 +84,6 @@ struct Ink {
 template <class M> struct Panel : ModuleWidget {
     static constexpr bool session = std::is_same_v<M, Session>;
     static constexpr bool send = std::is_same_v<M, Send>;
-    std::shared_ptr<window::Svg> logos[2];
     unsigned last[lanes]{};
     double flash[lanes]{};
     void hit(float x, float y, float w, float h, std::function<void()> action,
@@ -161,27 +99,21 @@ template <class M> struct Panel : ModuleWidget {
         std::string path = std::string("res/") + (session ? "Session" : send ? "Send" : "Receive");
         setPanel(
             createPanel(asset::plugin(instance, path + ".svg"), asset::plugin(instance, path + "-dark.svg")));
-        for (int i = 0; i < 2; i++)
-            logos[i] = window::Svg::load(asset::plugin(instance, i ? "res/brand/signal-cult-dark.svg"
-                                                                   : "res/brand/signal-cult-light.svg"));
-        for (int i = 0; i < 4; i++) {
-            auto* screw = createWidget<PanelScrew>(Vec(i % 2 ? box.size.x - 15 : 0, i >= 2 ? 365 : 0));
-            screw->box.size = Vec(15, 15);
-            screw->face = m;
-            screw->index = i;
-            addChild(screw);
-        }
+        sc::ui::addPanelScrews(*this, m);
+        sc::ui::addPanelBrand(*this, instance,
+                              session ? "session" : send ? "send" : "receive",
+                              12.f, session ? 127.f : send ? 86.f : 112.f, true, "SIGNAL CULT LINK");
         if constexpr (session) {
             for (int i = 0; i < 2; i++) {
                 addParam(createParamCentered<LEDButton>(Vec(81, 142 + 38 * i), m, i));
-                addInput(createInputCentered<PJ301MPort>(Vec(31, 142 + 38 * i), m, i));
+                addInput(createInputCentered<sc::ui::InputPort>(Vec(31, 142 + 38 * i), m, i));
                 addParam(createParamCentered<LEDButton>(Vec(31 + 56 * i, 231), m, Session::DOWN + i));
             }
             addParam(createParamCentered<CKSSThree>(Vec(31, 284), m, Session::GRID));
             const int order[] = {Session::CLK,     Session::BAR,       Session::PHRASE,
                                  Session::RUN_OUT, Session::RESET_OUT, Session::PHASE};
             for (int i = 0; i < 6; i++)
-                addOutput(createOutputCentered<PJ301MPort>(Vec(179, 142 + 38 * i), m, order[i]));
+                addOutput(createOutputCentered<sc::ui::OutputPort>(Vec(179, 142 + 38 * i), m, order[i]));
             if (!m)
                 return;
             hit(
@@ -216,9 +148,9 @@ template <class M> struct Panel : ModuleWidget {
             for (int i = 0; i < lanes; i++) {
                 int y = 66 + 38 * i;
                 if constexpr (send)
-                    addInput(createInputCentered<PJ301MPort>(Vec(31, y), m, i));
+                    addInput(createInputCentered<sc::ui::InputPort>(Vec(31, y), m, i));
                 else
-                    addOutput(createOutputCentered<PJ301MPort>(Vec(152, y), m, i));
+                    addOutput(createOutputCentered<sc::ui::OutputPort>(Vec(152, y), m, i));
                 if (!m)
                     continue;
                 if constexpr (send) {
@@ -384,12 +316,27 @@ template <class M> struct Panel : ModuleWidget {
                                              [] { bridge.clearApprovedArtists(); }));
             }));
             menu->addChild(new ui::MenuSeparator);
-            menu->addChild(createSubmenuItem("Link accent", "", [](Menu* choices) {
-                const char* names[] = {"Red", "Yellow", "Green", "Blue", "Turquoise", "Purple"};
-                for (int i = 0; i < 6; i++)
-                    choices->addChild(
-                        createCheckMenuItem(names[i], "", [i] { return accent == i; }, [i] { accent = i; }));
-            }));
+            const int64_t sessionId = m->id;
+            const size_t currentAccent = accent.load(std::memory_order_relaxed) % sc::kAccentColors.size();
+            menu->addChild(createSubmenuItem(
+                "Accent color", sc::kAccentColors[currentAccent].name, [sessionId](Menu* choices) {
+                    for (size_t i = 0; i < sc::kAccentColors.size(); i++)
+                        choices->addChild(createCheckMenuItem(
+                            sc::kAccentColors[i].name, "",
+                            [i] { return accent.load(std::memory_order_relaxed) == i; },
+                            [sessionId, i] {
+                                const size_t before = accent.exchange(i, std::memory_order_relaxed);
+                                if (before == i)
+                                    return;
+                                if (auto* target = sc::findModule<Session>(sessionId)) {
+                                    sc::pushPropertyAction<Session, size_t>(
+                                        target, "change Link accent color", before, i,
+                                        [](Session*, const size_t& val) {
+                                            accent.store(val % sc::kAccentColors.size(), std::memory_order_relaxed);
+                                        });
+                                }
+                            }));
+                }));
             editName(menu, "Artist", bridge.artistName(), [](std::string s) { bridge.identify("", s); });
             if (!bridge.active)
                 menu->addChild(createMenuItem("New artist ID for copied patch", "",
@@ -434,24 +381,6 @@ template <class M> struct Panel : ModuleWidget {
         auto* vg = a.vg;
         nvgSave(vg);
         Ink g{vg};
-        auto logo = logos[g.dark];
-        if (logo) {
-            nvgSave(vg);
-            nvgTranslate(vg, 14, 7);
-            float scale = 28.f / logo->getSize().y;
-            nvgScale(vg, scale, scale);
-            logo->draw(vg);
-            nvgRestore(vg);
-        }
-        nvgTextLetterSpacing(vg, .6f);
-        g.label(45, 21,
-                session ? "session"
-                : send  ? "send"
-                        : "receive",
-                14, panelGray(33, 255), g.title, NVG_ALIGN_LEFT);
-        nvgTextLetterSpacing(vg, 1);
-        g.label(box.size.x / 2, 370, "SIGNAL CULT LINK", 8, g.text, g.title);
-        nvgTextLetterSpacing(vg, 0);
         const int right = box.size.x - 15;
         int left = session ? 131 : send ? 90 : 116;
         g.rect(left, 11, right - left, 21, 4, rgb(0x10100e));

@@ -1,7 +1,9 @@
 SOURCES += src/settings.cpp src/crypto.cpp src/clock.cpp src/network.cpp src/plugin.cpp
+SC_KIT_DIR ?= shared/kit
 FLAGS += -Idep/link/include -Idep/link/modules/asio-standalone/include
 EXTRA_CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-fast-math
 LDFLAGS += -lws2_32 -liphlpapi -lcrypt32 -lbcrypt
+include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 build/src/clock.cpp.o: FLAGS += -DLINK_PLATFORM_WINDOWS=1 -DASIO_STANDALONE=1
 FLAGS += -D_WIN32_WINNT=0x0A00 -O1 -g0
@@ -33,11 +35,11 @@ build/registry.exe: tests/registry.cpp src/crypto.cpp src/crypto.hpp src/discove
 handshake: build/handshake.exe
 	./build/handshake.exe
 
-DISTRIBUTABLES += res LICENSE README.md "Signal Cult Link.html" docs/Oxanium-OFL.txt
+DISTRIBUTABLES += res LICENSE README.md "Signal Cult Link.html" $(SC_KIT_DIR)/assets/brand/Oxanium-OFL.txt
 DISTRIBUTABLES += dep/link/LICENSE.md dep/link/GNU-GPL-v2.0.md
 DISTRIBUTABLES += dep/link/modules/asio-standalone/COPYING dep/link/modules/asio-standalone/LICENSE_1_0.txt
 dist: manual
 
 .PHONY: manual
 manual:
-	python -X utf8 docs/build.py
+	python -X utf8 $(SC_KIT_DIR)/docs/build_manual.py --config docs/manual.json --offline "Signal Cult Link.html"
