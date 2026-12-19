@@ -36,7 +36,8 @@ jobs:
       - name: Build static Jansson for standalone tests
         shell: pwsh
         run: |
-          cmake -S build/jansson-src -B build/jansson -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DJANSSON_WITHOUT_TESTS=ON -DJANSSON_BUILD_DOCS=OFF -DJANSSON_BUILD_SHARED_LIBS=OFF
+          cmake -S build/jansson-src -B build/jansson -G Ninja -DCMAKE_C_COMPILER=gcc "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DJANSSON_WITHOUT_TESTS=ON -DJANSSON_BUILD_DOCS=OFF -DJANSSON_BUILD_SHARED_LIBS=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build build/jansson --target jansson
       - name: Verify Rack SDK, compile and test
         shell: msys2 {0}
