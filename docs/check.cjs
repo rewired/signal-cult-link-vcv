@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
  assert.equal(await p.locator('html').getAttribute('lang'),'en');
  assert.equal(await p.locator('#search').getAttribute('placeholder'),'Search chapters');
  await p.evaluate(()=>document.fonts.ready);
- assert.equal(await p.locator('nav a').count(),9);
+ assert.equal(await p.locator('nav a').count(),10);
  assert.equal(await p.locator('.rack button').count(),15);
  const states=[['theme','dark','connected'],['peer','dark','disconnected'],['theme','light','disconnected'],['peer','light','connected'],['theme','dark','connected']];
  for(const width of [1440,390,768,1152]){
@@ -25,6 +25,16 @@ const assert=require('node:assert/strict');
    const id=await a.getAttribute('href');
    await p.locator(id).waitFor({state:'visible'});
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+id);
+   if(id==='#plate'){
+    const walk=p.locator('#plate .walk');
+    assert.equal(await walk.locator('.mark').count(),1);
+    for(const theme of ['dark','light']){
+     await walk.locator('[data-theme='+theme+']').click();
+     await walk.locator('img').evaluate(i=>i.decode());
+     await walk.locator('.mark span').click();
+     assert.equal(await walk.locator('.index button').getAttribute('aria-pressed'),'true');
+    }
+   }
    if(['#session','#send','#receive'].includes(id)){
     const walk=p.locator(id+' .walk');
     const marks=walk.locator('.mark'),img=walk.locator('img');
@@ -108,9 +118,9 @@ const assert=require('node:assert/strict');
  await p.click('#next');assert.equal(await p.locator('#counter').innerText(),'1 / 15');
  await p.click('#prev');assert.equal(await p.locator('#counter').innerText(),'15 / 15');
  await p.fill('#search','heartbeat');await p.press('#search','Enter');await p.locator('#tech').waitFor({state:'visible'});
- await p.press('#search','Escape');assert.equal(await p.locator('nav a:visible').count(),9);
+ await p.press('#search','Escape');assert.equal(await p.locator('nav a:visible').count(),10);
  assert.deepEqual(errors,[]);
- console.log('Offline guide passed: 9 chapters, 15 overview controls, 33 module controls, 16 images, 4 theme/connection states, 4 widths, search');
+ console.log('Offline guide passed: 10 chapters, 15 overview controls, 34 module controls, 18 images, 4 theme/connection states, 4 widths, search');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
 

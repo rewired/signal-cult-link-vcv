@@ -1,58 +1,392 @@
-#include <httplib.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <iphlpapi.h>
+
 #include <jansson.h>
+#include "crypto.hpp"
 #include "discovery.hpp"
 #include "engine.hpp"
+
+#include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstring>
+#include <list>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
 
 using namespace std::chrono_literals;
-namespace ws = httplib::ws;
+
 namespace {
-constexpr char tags[] = "fIif";
-std::string path(const std::string& id, int i) {
-    return "/" + id + "/" + std::to_string(i + 1);
-}
 
-std::string directory(Engine& e) {
-    std::lock_guard lock(e.guard);
-    auto* nodes = json_object();
-    json_object_set_new(nodes, "rev",
-                        json_pack("{s:s,s:i,s:s,s:[i]}", "FULL_PATH", "/rev", "ACCESS", 1, "TYPE", "i",
-                                  "VALUE", int(e.revision)));
-    for (auto& [id, bank] : e.sends) {
-        std::lock_guard bankLock(bank->guard);
-        auto* slots = json_object();
-        for (int i = 0; i < lanes; i++) {
-            int type = bank->mode[i];
-            char tag[] = {tags[type], 0};
-            auto* node =
-                json_pack("{s:s,s:i,s:s,s:s,s:s}", "FULL_PATH", path(id, i).c_str(), "ACCESS", 1, "TYPE", tag,
-                          "DESCRIPTION", bank->labels[i].c_str(), "SC_SIGNAL", types[type]);
-            json_object_set_new(slots, std::to_string(i + 1).c_str(), node);
+constexpr char discoveryGroup[] = "239.255.77.77";
+constexpr uint16_t discoveryPort = 53549;
+constexpr uint8_t discoveryMagic[4] = {'S', 'C', 'L', 'D'};
+constexpr uint8_t discoveryVersion = 0x02;
+constexpr size_t beaconSize = 4 + 1 + 1 + 2 + 16 + 8 + crypto::keySize; // 64 bytes
+
+constexpr uint8_t msgHello = 0x01;
+constexpr uint8_t msgDirectory = 0x02;
+constexpr uint8_t msgSubscribe = 0x03;
+constexpr uint8_t msgSignal = 0x04;
+constexpr uint8_t msgHeartbeat = 0x05;
+
+constexpr size_t maxInboundTotal = 16;
+constexpr size_t maxInboundPerLanIp = 4;
+constexpr size_t maxInboundPerLoopback = 8;
+constexpr size_t maxOutboundPeers = 8;
+constexpr size_t maxFailureTrackedIps = 64;
+constexpr int maxFailuresBeforePenalty = 5;
+constexpr uint32_t maxTriggerDeltaPerPacket = 16;
+
+struct WsaGuard {
+    bool ok = false;
+    WsaGuard() {
+        WSADATA data{};
+        ok = WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }
+    ~WsaGuard() {
+        if (ok)
+            WSACleanup();
+    }
+};
+
+struct SocketHandle {
+    SOCKET s = INVALID_SOCKET;
+    SocketHandle() = default;
+    explicit SocketHandle(SOCKET sock) : s(sock) {}
+    ~SocketHandle() { close(); }
+    SocketHandle(const SocketHandle&) = delete;
+    SocketHandle& operator=(const SocketHandle&) = delete;
+    SocketHandle(SocketHandle&& other) noexcept : s(other.s) { other.s = INVALID_SOCKET; }
+    SocketHandle& operator=(SocketHandle&& other) noexcept {
+        if (this != &other) {
+            close();
+            s = other.s;
+            other.s = INVALID_SOCKET;
         }
-        json_object_set_new(nodes, id.c_str(),
-                            json_pack("{s:s,s:s,s:o}", "FULL_PATH", ("/" + id).c_str(), "DESCRIPTION",
-                                      bank->name.c_str(), "CONTENTS", slots));
+        return *this;
     }
-    auto* doc = json_pack("{s:s,s:s,s:s,s:o}", "FULL_PATH", "/", "DESCRIPTION", e.artist.c_str(),
-                          "SC_ARTIST_ID", e.artistId.c_str(), "CONTENTS", nodes);
-    char* raw = json_dumps(doc, JSON_COMPACT);
-    std::string result = raw ? raw : "{}";
-    free(raw);
-    json_decref(doc);
-    return result;
+    void close() {
+        if (s != INVALID_SOCKET) {
+            closesocket(s);
+            s = INVALID_SOCKET;
+        }
+    }
+    bool valid() const { return s != INVALID_SOCKET; }
+    SOCKET release() {
+        SOCKET tmp = s;
+        s = INVALID_SOCKET;
+        return tmp;
+    }
+};
+
+std::string ipv4ToString(uint32_t hostOrder) {
+    in_addr addr{};
+    addr.s_addr = htonl(hostOrder);
+    char buf[INET_ADDRSTRLEN]{};
+    if (!inet_ntop(AF_INET, &addr, buf, sizeof(buf)))
+        return {};
+    return buf;
 }
 
-std::string encode(std::string packet, char tag, uint32_t bits) {
-    packet.resize((packet.size() + 4) & ~size_t(3), 0);
-    packet += ',';
-    packet += tag;
-    packet.append(2, 0);
-    if (tag != 'I') {
-        bits = htonl(bits);
-        packet.append(reinterpret_cast<char*>(&bits), 4);
-    }
-    return packet;
+std::string wideToUtf8(const wchar_t* src) {
+    if (!src || !*src)
+        return {};
+    int needed = WideCharToMultiByte(CP_UTF8, 0, src, -1, nullptr, 0, nullptr, nullptr);
+    if (needed <= 1)
+        return {};
+    std::string out(size_t(needed - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, src, -1, out.data(), needed, nullptr, nullptr);
+    return sanitizeName(out, 48);
 }
+
+void writeBe16(uint8_t* out, uint16_t v) {
+    out[0] = uint8_t((v >> 8) & 0xff);
+    out[1] = uint8_t(v & 0xff);
+}
+uint16_t readBe16(const uint8_t* in) {
+    return uint16_t((uint16_t(in[0]) << 8) | in[1]);
+}
+void writeBe32(uint8_t* out, uint32_t v) {
+    out[0] = uint8_t((v >> 24) & 0xff);
+    out[1] = uint8_t((v >> 16) & 0xff);
+    out[2] = uint8_t((v >> 8) & 0xff);
+    out[3] = uint8_t(v & 0xff);
+}
+uint32_t readBe32(const uint8_t* in) {
+    return (uint32_t(in[0]) << 24) | (uint32_t(in[1]) << 16) | (uint32_t(in[2]) << 8) | uint32_t(in[3]);
+}
+
+bool hexIdToBytes(const std::string& hex, uint8_t out[16]) {
+    if (!validId(hex))
+        return false;
+    auto nibble = [](char c) -> uint8_t { return c <= '9' ? uint8_t(c - '0') : uint8_t(c - 'a' + 10); };
+    for (int i = 0; i < 16; ++i)
+        out[i] = uint8_t((nibble(hex[2 * i]) << 4) | nibble(hex[2 * i + 1]));
+    return true;
+}
+
+std::string bytesToHexId(const uint8_t in[16]) {
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(32);
+    for (int i = 0; i < 16; ++i) {
+        out += hex[in[i] >> 4];
+        out += hex[in[i] & 0xf];
+    }
+    return out;
+}
+
+bool isAllowedPeerIp(uint32_t peerIp, uint32_t bindIp, uint32_t subnetMask, const PeerFilter& filter) {
+    if (bindIp == 0x7f000001u) {
+        if (peerIp != 0x7f000001u)
+            return false;
+    } else {
+        if (!isPrivateOrLoopbackIpv4(peerIp) || !sameSubnetIpv4(peerIp, bindIp, subnetMask))
+            return false;
+    }
+    return filter.allows(ipv4ToString(peerIp));
+}
+
+void configureSocket(SOCKET s) {
+    int yes = 1;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&yes), sizeof(yes));
+    u_long nonBlocking = 1;
+    ioctlsocket(s, FIONBIO, &nonBlocking);
+}
+
+bool connectWithTimeout(SOCKET s, const std::string& ip, uint16_t port, int timeoutMs) {
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    if (inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) != 1)
+        return false;
+    configureSocket(s);
+    int r = connect(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
+    if (r == 0)
+        return true;
+    int err = WSAGetLastError();
+    if (err != WSAEWOULDBLOCK && err != WSAEINPROGRESS)
+        return false;
+    fd_set wfds, efds;
+    FD_ZERO(&wfds);
+    FD_ZERO(&efds);
+    FD_SET(s, &wfds);
+    FD_SET(s, &efds);
+    timeval tv{};
+    tv.tv_sec = timeoutMs / 1000;
+    tv.tv_usec = (timeoutMs % 1000) * 1000;
+    r = select(0, nullptr, &wfds, &efds, &tv);
+    if (r <= 0 || FD_ISSET(s, &efds) || !FD_ISSET(s, &wfds))
+        return false;
+    int soErr = 0;
+    int soLen = sizeof(soErr);
+    if (getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&soErr), &soLen) != 0 || soErr != 0)
+        return false;
+    return true;
+}
+
+// HMAC-authenticated, interface-scoped multicast discovery (SCLD v2).
+struct BeaconDiscovery {
+    SocketHandle sock;
+    uint32_t bindIp = 0x7f000001u;
+    uint32_t subnetMask = 0xff000000u;
+    uint16_t tcpPort = 0;
+    uint8_t instanceId[16]{};
+    crypto::SecretBytes<crypto::keySize> psk;
+    sockaddr_in groupAddr{};
+
+    BeaconDiscovery(uint32_t bindHostIp, uint32_t mask, uint16_t port, const uint8_t roomPsk[crypto::keySize])
+        : bindIp(bindHostIp), subnetMask(mask), tcpPort(port) {
+        memcpy(psk.data(), roomPsk, crypto::keySize);
+        if (!crypto::randomBytes(instanceId, sizeof(instanceId)))
+            return;
+
+        groupAddr.sin_family = AF_INET;
+        groupAddr.sin_port = htons(discoveryPort);
+        inet_pton(AF_INET, discoveryGroup, &groupAddr.sin_addr);
+
+        SocketHandle s(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
+        if (!s.valid())
+            return;
+        int yes = 1;
+        setsockopt(s.s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&yes), sizeof(yes));
+
+        sockaddr_in local{};
+        local.sin_family = AF_INET;
+        local.sin_port = htons(discoveryPort);
+        local.sin_addr.s_addr = htonl(bindIp);
+        if (bind(s.s, reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0)
+            return;
+
+        ip_mreq mreq{};
+        mreq.imr_multiaddr = groupAddr.sin_addr;
+        mreq.imr_interface.s_addr = htonl(bindIp);
+        if (setsockopt(s.s, IPPROTO_IP, IP_ADD_MEMBERSHIP, reinterpret_cast<const char*>(&mreq),
+                       sizeof(mreq)) != 0)
+            return;
+
+        in_addr outIf{};
+        outIf.s_addr = htonl(bindIp);
+        DWORD ttl = 1, loop = 1;
+        if (setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_IF, reinterpret_cast<const char*>(&outIf), sizeof(outIf)) ||
+            setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_TTL, reinterpret_cast<const char*>(&ttl), sizeof(ttl)) ||
+            setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_LOOP, reinterpret_cast<const char*>(&loop), sizeof(loop)))
+            return;
+
+        u_long nonBlocking = 1;
+        ioctlsocket(s.s, FIONBIO, &nonBlocking);
+        sock = std::move(s);
+    }
+
+    bool computeBeaconMac(const uint8_t body[28], uint8_t out[crypto::keySize]) const {
+        uint8_t msg[9 + 28];
+        memcpy(msg, "SCL2-DISC", 9);
+        memcpy(msg + 9, body, 28);
+        bool ok = crypto::hmacSha256(psk.data(), psk.size(), msg, sizeof(msg), out);
+        crypto::secureZero(msg, sizeof(msg));
+        return ok;
+    }
+
+    void announce() {
+        if (!sock.valid() || tcpPort == 0)
+            return;
+        uint8_t pkt[beaconSize]{};
+        memcpy(pkt, discoveryMagic, 4);
+        pkt[4] = discoveryVersion;
+        pkt[5] = 0;
+        writeBe16(pkt + 6, tcpPort);
+        memcpy(pkt + 8, instanceId, 16);
+        if (!crypto::randomBytes(pkt + 24, 8))
+            return;
+        if (!computeBeaconMac(pkt + 4, pkt + 32))
+            return;
+        sendto(sock.s, reinterpret_cast<const char*>(pkt), int(sizeof(pkt)), 0,
+               reinterpret_cast<const sockaddr*>(&groupAddr), sizeof(groupAddr));
+    }
+
+    std::vector<std::string> poll(bool sendBeacon, const PeerFilter& filter) {
+        if (sendBeacon)
+            announce();
+        std::vector<std::string> found;
+        if (!sock.valid())
+            return found;
+        std::set<std::string> seen;
+        for (int tries = 0; tries < 64; ++tries) {
+            uint8_t buf[128]{};
+            sockaddr_in from{};
+            int fromLen = sizeof(from);
+            int n = recvfrom(sock.s, reinterpret_cast<char*>(buf), int(sizeof(buf)), 0,
+                             reinterpret_cast<sockaddr*>(&from), &fromLen);
+            if (n <= 0)
+                break;
+            if (n != int(beaconSize) || from.sin_family != AF_INET)
+                continue;
+            if (memcmp(buf, discoveryMagic, 4) != 0 || buf[4] != discoveryVersion)
+                continue;
+            if (memcmp(buf + 8, instanceId, 16) == 0)
+                continue;
+            uint16_t port = readBe16(buf + 6);
+            if (port == 0)
+                continue;
+            uint32_t fromIp = ntohl(from.sin_addr.s_addr);
+            if (!isAllowedPeerIp(fromIp, bindIp, subnetMask, filter))
+                continue;
+            uint8_t expected[crypto::keySize]{};
+            if (!computeBeaconMac(buf + 4, expected) ||
+                !crypto::constantTimeEqual(buf + 32, expected, crypto::keySize))
+                continue;
+            std::string ep = ipv4ToString(fromIp) + ":" + std::to_string(port);
+            if (seen.insert(ep).second) {
+                found.push_back(ep);
+                if (found.size() >= 16)
+                    break;
+            }
+        }
+        return found;
+    }
+};
+
+struct AdmissionGuard {
+    struct FailRecord {
+        int count = 0;
+        std::chrono::steady_clock::time_point windowStart;
+        std::chrono::steady_clock::time_point blockedUntil;
+    };
+    std::mutex mutex;
+    size_t totalActive = 0;
+    std::map<uint32_t, size_t> perIpActive;
+    std::map<uint32_t, FailRecord> failures;
+
+    bool tryAdmit(uint32_t ip) {
+        std::lock_guard lock(mutex);
+        auto now = std::chrono::steady_clock::now();
+        auto fit = failures.find(ip);
+        if (fit != failures.end() && now < fit->second.blockedUntil)
+            return false;
+        if (totalActive >= maxInboundTotal)
+            return false;
+        size_t cap = (ip == 0x7f000001u) ? maxInboundPerLoopback : maxInboundPerLanIp;
+        if (perIpActive[ip] >= cap)
+            return false;
+        ++totalActive;
+        ++perIpActive[ip];
+        return true;
+    }
+
+    void release(uint32_t ip) {
+        std::lock_guard lock(mutex);
+        if (totalActive > 0)
+            --totalActive;
+        auto it = perIpActive.find(ip);
+        if (it != perIpActive.end()) {
+            if (it->second <= 1)
+                perIpActive.erase(it);
+            else
+                --it->second;
+        }
+    }
+
+    void recordFailure(uint32_t ip) {
+        std::lock_guard lock(mutex);
+        auto now = std::chrono::steady_clock::now();
+        auto it = failures.find(ip);
+        if (it == failures.end()) {
+            if (failures.size() >= maxFailureTrackedIps) {
+                // Evict oldest window.
+                auto oldest = failures.begin();
+                for (auto cur = failures.begin(); cur != failures.end(); ++cur)
+                    if (cur->second.windowStart < oldest->second.windowStart)
+                        oldest = cur;
+                failures.erase(oldest);
+            }
+            failures[ip] = {1, now, {}};
+            return;
+        }
+        if (now - it->second.windowStart > 10s) {
+            it->second.count = 1;
+            it->second.windowStart = now;
+            it->second.blockedUntil = {};
+            return;
+        }
+        if (++it->second.count >= maxFailuresBeforePenalty)
+            it->second.blockedUntil = now + 10s;
+    }
+};
+
 struct Counter {
     std::atomic<int>& count;
     bool ready = false;
@@ -64,307 +398,648 @@ struct Counter {
     }
     ~Counter() { update(false); }
 };
-struct Stream {
-    std::shared_ptr<Bank> bank;
-    int index;
-    unsigned cursor;
-};
-void publish(Engine& e, ws::WebSocket& socket) {
-    socket.set_read_timeout(0, 1000);
-    std::map<std::string, Stream> streams;
-    Counter subscriber{e.subscribers};
-    auto next = std::chrono::steady_clock::now();
-    unsigned revision = 0;
-    auto send = [&](const std::string& address, char tag, uint32_t value) {
-        auto packet = encode(address, tag, value);
-        return socket.send(packet.data(), packet.size());
-    };
-    while (e.active) {
-        std::string msg;
-        auto kind = socket.read(msg);
-        if (kind == ws::Fail)
+
+std::string buildHelloJson(Engine& e) {
+    std::lock_guard lock(e.guard);
+    auto* doc = json_pack("{s:s,s:s}", "artistId", e.artistId.c_str(), "artist", e.artist.c_str());
+    char* raw = json_dumps(doc, JSON_COMPACT);
+    std::string out = raw ? raw : "{}";
+    free(raw);
+    json_decref(doc);
+    return out;
+}
+
+std::string buildDirectoryJson(Engine& e, unsigned& outRev) {
+    std::lock_guard lock(e.guard);
+    outRev = e.revision.load();
+    auto* sendsObj = json_object();
+    size_t count = 0;
+    for (auto& [id, bank] : e.sends) {
+        if (++count > Engine::maxSendsPerArtist)
             break;
-        if (kind == ws::Text) {
-            auto* doc = json_loadb(msg.data(), msg.size(), 0, nullptr);
-            const char *cmd = nullptr, *address = nullptr;
-            if (json_unpack(doc, "{s:s,s:s}", "COMMAND", &cmd, "DATA", &address) == 0) {
-                bool on = !strcmp(cmd, "LISTEN");
-                std::string key = address;
-                if (on || !strcmp(cmd, "IGNORE")) {
-                    if (key == "/rev")
-                        subscriber.update(on);
-                    else if (!on)
-                        streams.erase(key);
-                    else if (key.size() == 35 && key[0] == '/' && key[33] == '/' && key[34] >= '1' &&
-                             key[34] <= '8') {
-                        std::lock_guard lock(e.guard);
-                        auto it = e.sends.find(key.substr(1, 32));
-                        int i = key[34] - '1';
-                        if (it != e.sends.end())
-                            streams.try_emplace(key, Stream{it->second, i, it->second->events[i].load()});
-                    }
-                    next = std::chrono::steady_clock::now();
-                }
-            }
-            json_decref(doc);
+        std::lock_guard bankLock(bank->guard);
+        auto* chArr = json_array();
+        for (int i = 0; i < lanes; ++i) {
+            int type = std::clamp(bank->mode[i].load(), int(CV), int(Pitch));
+            json_array_append_new(
+                chArr, json_pack("{s:s,s:i}", "name", bank->labels[i].c_str(), "type", type));
         }
-        if (revision != e.revision) {
-            std::lock_guard lock(e.guard);
-            revision = e.revision;
-            for (auto it = streams.begin(); it != streams.end();) {
-                auto src = e.sends.find(it->first.substr(1, 32));
-                if (src == e.sends.end())
-                    it = streams.erase(it);
-                else {
-                    if (src->second != it->second.bank) {
-                        it->second.bank = src->second;
-                        it->second.cursor = src->second->events[it->second.index];
-                    }
-                    ++it;
-                }
+        json_object_set_new(sendsObj, id.c_str(),
+                            json_pack("{s:s,s:o}", "name", bank->name.c_str(), "channels", chArr));
+    }
+    auto* doc = json_pack("{s:s,s:s,s:i,s:o}", "artistId", e.artistId.c_str(), "artist", e.artist.c_str(),
+                          "rev", int(outRev), "sends", sendsObj);
+    char* raw = json_dumps(doc, JSON_COMPACT);
+    std::string out = raw ? raw : "{}";
+    free(raw);
+    json_decref(doc);
+    return out;
+}
+
+struct StreamState {
+    std::shared_ptr<Bank> bank;
+    uint8_t sendIdRaw[16]{};
+    int index = 0;
+    unsigned cursor = 0;
+};
+
+void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::keySize], uint32_t peerIp,
+                 AdmissionGuard& admission) {
+    configureSocket(sock.s);
+    crypto::SecureChannel channel;
+    if (!channel.handshakeAsServer(uintptr_t(sock.s), roomPsk, 1500)) {
+        admission.recordFailure(peerIp);
+        return;
+    }
+
+    // Step 1: Receive peer MSG_HELLO and check Lock Session / Revocation before sending our directory.
+    uint8_t msgType = 0;
+    std::vector<uint8_t> payload;
+    if (channel.recvFrame(msgType, payload, 1500) != crypto::RecvStatus::Ok || msgType != msgHello ||
+        payload.size() > 512)
+        return;
+
+    auto* helloDoc =
+        json_loadb(reinterpret_cast<const char*>(payload.data()), payload.size(), JSON_REJECT_DUPLICATES, nullptr);
+    const char *peerArtistIdRaw = nullptr, *peerArtistNameRaw = nullptr;
+    bool validHello = helloDoc &&
+                      json_unpack(helloDoc, "{s:s,s:s}", "artistId", &peerArtistIdRaw, "artist",
+                                  &peerArtistNameRaw) == 0 &&
+                      validId(peerArtistIdRaw);
+    std::string peerArtistId = validHello ? peerArtistIdRaw : "";
+    std::string peerArtistName = validHello ? sanitizeName(peerArtistNameRaw) : "";
+    json_decref(helloDoc);
+    unsigned seenEpoch = e.securityEpoch.load();
+    if (!validHello || !e.authorizePeer(peerArtistId, peerArtistName))
+        return;
+
+    unsigned revision = 0;
+    std::string dirJson = buildDirectoryJson(e, revision);
+    if (!channel.sendFrame(msgDirectory, reinterpret_cast<const uint8_t*>(dirJson.data()), dirJson.size()))
+        return;
+
+    Counter subscriber{e.subscribers};
+    std::map<std::string, StreamState> streams;
+    auto nextTick = std::chrono::steady_clock::now();
+    auto nextHb = std::chrono::steady_clock::now() + 200ms;
+    auto lastRx = std::chrono::steady_clock::now();
+
+    auto rebuildStreams = [&](bool subscribeAll, const std::set<std::string>& keys) {
+        std::lock_guard lock(e.guard);
+        std::map<std::string, StreamState> updated;
+        for (auto& [id, bank] : e.sends) {
+            uint8_t raw[16]{};
+            if (!hexIdToBytes(id, raw))
+                continue;
+            for (int i = 0; i < lanes; ++i) {
+                std::string k = id + "/" + std::to_string(i + 1);
+                if (!subscribeAll && !keys.count(k))
+                    continue;
+                auto prev = streams.find(k);
+                StreamState st;
+                st.bank = bank;
+                memcpy(st.sendIdRaw, raw, 16);
+                st.index = i;
+                st.cursor = (prev != streams.end() && prev->second.bank == bank)
+                                ? prev->second.cursor
+                                : bank->events[i].load();
+                updated.emplace(k, std::move(st));
             }
         }
-        auto now = std::chrono::steady_clock::now();
-        bool tick = now >= next;
-        for (auto& [address, stream] : streams) {
-            auto& bank = *stream.bank;
-            int i = stream.index;
-            int type = bank.mode[i];
-            if (type == Trigger || type == Gate) {
-                bool changed = stream.cursor != bank.events[i];
-                if (changed)
-                    ++stream.cursor;
-                if (type == Trigger && changed && !send(address, 'I', 0))
-                    return;
-                if (type == Gate && (changed || tick) && !send(address, 'i', stream.cursor % 2))
-                    return;
-            } else if (tick) {
-                stream.cursor = bank.events[i];
-                float v = bank.volts[i];
-                uint32_t bits;
-                memcpy(&bits, &v, 4);
-                if (!send(address, 'f', bits))
-                    return;
-            }
-        }
-        if (tick) {
-            if (subscriber.ready && !send("/rev", 'i', revision))
+        streams = std::move(updated);
+    };
+
+    bool subscribedAll = false;
+    std::set<std::string> requestedKeys;
+
+    while (e.active) {
+        unsigned curEpoch = e.securityEpoch.load();
+        if (curEpoch != seenEpoch) {
+            seenEpoch = curEpoch;
+            if (!e.isArtistAllowed(peerArtistId))
                 return;
-            next = now + 8ms;
+        }
+
+        auto st = channel.recvFrame(msgType, payload, 2);
+        if (st == crypto::RecvStatus::Closed)
+            return;
+        if (st == crypto::RecvStatus::Ok) {
+            lastRx = std::chrono::steady_clock::now();
+            if (msgType == msgSubscribe && payload.size() <= 16384) {
+                auto* doc = json_loadb(reinterpret_cast<const char*>(payload.data()), payload.size(),
+                                       JSON_REJECT_DUPLICATES, nullptr);
+                if (doc) {
+                    int allFlag = 0;
+                    if (json_unpack(doc, "{s:b}", "all", &allFlag) == 0 && allFlag) {
+                        subscribedAll = true;
+                        requestedKeys.clear();
+                        rebuildStreams(true, requestedKeys);
+                        subscriber.update(true);
+                    } else {
+                        json_t* list = nullptr;
+                        if (json_unpack(doc, "{s:o}", "listen", &list) == 0 && json_is_array(list)) {
+                            subscribedAll = false;
+                            requestedKeys.clear();
+                            size_t n = std::min<size_t>(json_array_size(list), 256);
+                            for (size_t idx = 0; idx < n; ++idx) {
+                                const char* s = json_string_value(json_array_get(list, idx));
+                                if (s && strlen(s) == 34 && s[32] == '/' && s[33] >= '1' && s[33] <= '8')
+                                    requestedKeys.insert(s);
+                            }
+                            rebuildStreams(false, requestedKeys);
+                            subscriber.update(true);
+                        }
+                    }
+                    json_decref(doc);
+                }
+                nextTick = std::chrono::steady_clock::now();
+            }
+        }
+
+        auto now = std::chrono::steady_clock::now();
+        if (now - lastRx > 2000ms)
+            return;
+
+        if (revision != e.revision.load()) {
+            dirJson = buildDirectoryJson(e, revision);
+            if (!channel.sendFrame(msgDirectory, reinterpret_cast<const uint8_t*>(dirJson.data()),
+                                   dirJson.size()))
+                return;
+            if (subscriber.ready)
+                rebuildStreams(subscribedAll, requestedKeys);
+        }
+
+        bool tick = now >= nextTick;
+        if (subscriber.ready && !streams.empty()) {
+            std::vector<uint8_t> batch;
+            uint16_t recCount = 0;
+            auto appendRec = [&](const uint8_t idRaw[16], int lane, int type, uint32_t data) {
+                if (batch.empty())
+                    batch.resize(2, 0);
+                size_t off = batch.size();
+                batch.resize(off + 22);
+                memcpy(batch.data() + off, idRaw, 16);
+                batch[off + 16] = uint8_t(lane);
+                batch[off + 17] = uint8_t(type);
+                writeBe32(batch.data() + off + 18, data);
+                ++recCount;
+            };
+
+            for (auto& [key, stream] : streams) {
+                auto& bank = *stream.bank;
+                int i = stream.index;
+                int type = std::clamp(bank.mode[i].load(), int(CV), int(Pitch));
+                if (type == Trigger) {
+                    unsigned cur = bank.events[i].load();
+                    unsigned delta = cur - stream.cursor;
+                    if (delta > 0) {
+                        uint32_t sendDelta = std::min<uint32_t>(delta, maxTriggerDeltaPerPacket);
+                        stream.cursor += sendDelta;
+                        appendRec(stream.sendIdRaw, i, Trigger, sendDelta);
+                    }
+                } else if (type == Gate) {
+                    unsigned cur = bank.events[i].load();
+                    unsigned delta = cur - stream.cursor;
+                    if (delta > 0) {
+                        unsigned steps = std::min<unsigned>(delta, 8);
+                        if (delta > steps)
+                            stream.cursor = cur - steps;
+                        for (unsigned step = 0; step < steps; ++step) {
+                            ++stream.cursor;
+                            appendRec(stream.sendIdRaw, i, Gate, stream.cursor % 2);
+                        }
+                    } else if (tick) {
+                        appendRec(stream.sendIdRaw, i, Gate, stream.cursor % 2);
+                    }
+                } else if (tick) {
+                    stream.cursor = bank.events[i].load();
+                    float v = clampVoltage(bank.volts[i].load());
+                    uint32_t bits = 0;
+                    memcpy(&bits, &v, 4);
+                    appendRec(stream.sendIdRaw, i, type, bits);
+                }
+            }
+
+            if (recCount > 0) {
+                writeBe16(batch.data(), recCount);
+                if (!channel.sendFrame(msgSignal, batch.data(), batch.size()))
+                    return;
+            }
+        }
+
+        if (tick)
+            nextTick = now + 8ms;
+
+        if (now >= nextHb) {
+            uint8_t hb[4];
+            writeBe32(hb, revision);
+            if (!channel.sendFrame(msgHeartbeat, hb, sizeof(hb)))
+                return;
+            nextHb = now + 200ms;
         }
     }
 }
-struct Remote {
+
+struct RemoteState {
     Engine& engine;
     std::string artist;
     std::map<std::string, Bank*> banks;
     int revision = 0;
-    explicit Remote(Engine& owner) : engine(owner) {}
-    ~Remote() {
+
+    explicit RemoteState(Engine& owner) : engine(owner) {}
+    ~RemoteState() {
         for (auto& [id, b] : banks)
             b->disconnect();
         std::lock_guard lock(engine.guard);
         if (!artist.empty())
             engine.claimed.erase(artist);
     }
-    bool refresh(json_t* doc, ws::WebSocketClient& client) {
+
+    bool applyDirectory(json_t* doc) {
         const char *identity = nullptr, *who = nullptr;
-        json_t* nodes = nullptr;
-        if (json_unpack(doc, "{s:s,s:s,s:o}", "SC_ARTIST_ID", &identity, "DESCRIPTION", &who, "CONTENTS",
-                        &nodes) ||
-            !validId(identity) || strlen(who) > 48 || !json_is_object(nodes) || json_object_size(nodes) > 65)
+        int rev = 0;
+        json_t* sendsObj = nullptr;
+        if (json_unpack(doc, "{s:s,s:s,s:i,s:o}", "artistId", &identity, "artist", &who, "rev", &rev,
+                        "sends", &sendsObj) != 0 ||
+            !validId(identity) || !json_is_object(sendsObj) ||
+            json_object_size(sendsObj) > Engine::maxSendsPerArtist)
             return false;
-        if (json_unpack(json_object_get(nodes, "rev"), "{s:[i]}", "VALUE", &revision))
-            return false;
+
+        std::string cleanWho = sanitizeName(who);
+        if (cleanWho.empty())
+            cleanWho = "Artist " + std::string(identity).substr(0, 4);
+
         if (artist.empty()) {
+            if (!engine.authorizePeer(identity, cleanWho))
+                return false;
             std::lock_guard lock(engine.guard);
             if (identity == engine.artistId || !engine.claimed.insert(identity).second)
                 return false;
             artist = identity;
-        } else if (artist != identity)
+        } else if (artist != identity) {
             return false;
+        }
+
+        revision = rev;
+
         for (auto it = banks.begin(); it != banks.end();) {
-            if (json_object_get(nodes, it->first.c_str())) {
+            if (json_object_get(sendsObj, it->first.c_str())) {
                 ++it;
                 continue;
             }
             it->second->disconnect();
             it = banks.erase(it);
         }
-        const char* key;
-        json_t* node;
-        json_object_foreach(nodes, key, node) {
-            if (!strcmp(key, "rev"))
-                continue;
+
+        const char* sendKey = nullptr;
+        json_t* node = nullptr;
+        json_object_foreach(sendsObj, sendKey, node) {
             const char* name = nullptr;
-            json_t* slots = nullptr;
-            if (!validId(key) || json_unpack(node, "{s:s,s:o}", "DESCRIPTION", &name, "CONTENTS", &slots) ||
-                strlen(name) > 48)
+            json_t* chArr = nullptr;
+            if (!validId(sendKey) ||
+                json_unpack(node, "{s:s,s:o}", "name", &name, "channels", &chArr) != 0 ||
+                !json_is_array(chArr) || json_array_size(chArr) != lanes)
                 return false;
-            auto* source = engine.source(artist, key);
+            auto* source = engine.source(artist, sendKey);
             if (!source)
                 continue;
             auto& bank = *source;
-            bank.rename(name, who);
-            banks.emplace(key, &bank);
-            for (int i = 0; i < lanes; i++) {
-                const char *label = nullptr, *type = nullptr, *tag = nullptr;
-                auto* item = json_object_get(slots, std::to_string(i + 1).c_str());
-                if (json_unpack(item, "{s:s,s:s,s:s}", "DESCRIPTION", &label, "SC_SIGNAL", &type, "TYPE",
-                                &tag))
+            bank.rename(name, cleanWho);
+            banks.emplace(sendKey, &bank);
+            for (int i = 0; i < lanes; ++i) {
+                const char* label = nullptr;
+                int type = 0;
+                if (json_unpack(json_array_get(chArr, i), "{s:s,s:i}", "name", &label, "type", &type) != 0 ||
+                    type < CV || type > Pitch)
                     return false;
-                int n = 0;
-                while (n <= Pitch && strcmp(types[n], type))
-                    ++n;
-                if (n > Pitch || strlen(label) > 48 || strlen(tag) != 1 || *tag != tags[n])
-                    return false;
-                bank.configure(i, label, n);
-                if (!client.send("{\"COMMAND\":\"LISTEN\",\"DATA\":\"" + path(key, i) + "\"}"))
-                    return false;
+                bank.configure(i, label, type);
             }
+            bank.online = true;
         }
         return true;
     }
-    void receive(const std::string& packet) {
-        if (packet.size() < 40 || packet[34] < '1' || packet[34] > '8')
+
+    void applySignalBatch(const std::vector<uint8_t>& payload) {
+        if (payload.size() < 2)
             return;
-        auto found = banks.find(packet.substr(1, 32));
-        if (found == banks.end())
+        uint16_t count = readBe16(payload.data());
+        if (size_t(count) * 22 + 2 != payload.size())
             return;
-        auto& bank = *found->second;
-        int i = packet[34] - '1';
-        int type = bank.mode[i];
-        uint32_t bits = 0;
-        if (packet.size() == 44)
-            memcpy(&bits, packet.data() + 40, 4);
-        bits = ntohl(bits);
-        if (packet != encode(path(found->first, i), tags[type], bits))
-            return;
-        if (type == Trigger)
-            ++bank.events[i];
-        else if (type == Gate) {
-            bool high = bits != 0;
-            if ((bank.events[i] % 2) != high)
-                ++bank.events[i];
-            bank.volts[i] = high ? 10.f : 0.f;
-        } else {
-            float value;
-            memcpy(&value, &bits, 4);
-            if (std::isfinite(value))
-                bank.volts[i] = value;
+        for (uint16_t idx = 0; idx < count; ++idx) {
+            const uint8_t* rec = payload.data() + 2 + size_t(idx) * 22;
+            std::string sendId = bytesToHexId(rec);
+            int lane = rec[16];
+            int wireType = rec[17];
+            uint32_t data = readBe32(rec + 18);
+            if (lane < 0 || lane >= lanes)
+                continue;
+            auto it = banks.find(sendId);
+            if (it == banks.end())
+                continue;
+            auto& bank = *it->second;
+            int type = bank.mode[lane].load();
+            if (wireType != type)
+                continue;
+            if (type == Trigger) {
+                uint32_t delta = std::min<uint32_t>(data, maxTriggerDeltaPerPacket);
+                if (delta > 0)
+                    bank.events[lane] += delta;
+            } else if (type == Gate) {
+                bool high = (data != 0);
+                if ((bank.events[lane].load() % 2) != unsigned(high))
+                    ++bank.events[lane];
+                bank.volts[lane] = high ? 10.f : 0.f;
+            } else {
+                float value = 0.f;
+                memcpy(&value, &data, 4);
+                bank.volts[lane] = clampVoltage(value);
+            }
         }
     }
 };
 
-void subscribe(Engine& e, const std::string& endpoint) {
-    httplib::Client http("http://" + endpoint);
-    http.set_payload_max_length(256 * 1024);
-    http.set_connection_timeout(0, 300000);
-    http.set_read_timeout(0, 300000);
-    ws::WebSocketClient client("ws://" + endpoint + "/");
-    client.set_connection_timeout(0, 300000);
-    client.set_read_timeout(0, 50000);
-    client.set_websocket_max_message_length(4096);
-    client.set_tcp_nodelay(true);
-    Remote remote(e);
-    Counter connected{e.connected};
-    auto refresh = [&] {
-        auto result = http.Get("/");
-        if (!result || result->status != 200)
-            return false;
-        auto* root = json_loadb(result->body.data(), result->body.size(), JSON_REJECT_DUPLICATES, nullptr);
-        if (!root)
-            return false;
-        bool ok = remote.refresh(root, client);
-        json_decref(root);
-        return ok;
-    };
-    if (!client.connect() || !refresh() || !client.send(R"({"COMMAND":"LISTEN","DATA":"/rev"})"))
+void subscribePeer(Engine& e, const std::string& endpoint, const uint8_t roomPsk[crypto::keySize]) {
+    size_t colon = endpoint.find(':');
+    if (colon == std::string::npos)
         return;
-    auto last = std::chrono::steady_clock::now();
-    while (e.active && std::chrono::steady_clock::now() - last < 1s) {
-        std::string packet;
-        auto kind = client.read(packet);
-        if (kind == ws::Fail)
-            break;
-        if (kind != ws::Binary)
-            continue;
-        if (packet == encode("/rev", 'i', remote.revision)) {
-            for (auto& [id, b] : remote.banks)
-                b->online = true;
-            connected.update(true);
-            last = std::chrono::steady_clock::now();
-        } else if (packet.starts_with("/rev")) {
-            if (!refresh())
-                break;
-        } else
-            remote.receive(packet);
+    std::string ip = endpoint.substr(0, colon);
+    int portInt = std::atoi(endpoint.substr(colon + 1).c_str());
+    if (portInt <= 0 || portInt > 65535)
+        return;
+
+    SocketHandle sock(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    if (!sock.valid() || inet_pton(AF_INET, e.currentBindAddress().c_str(), &local.sin_addr) != 1 ||
+        bind(sock.s, reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0 ||
+        !connectWithTimeout(sock.s, ip, uint16_t(portInt), 500))
+        return;
+
+    crypto::SecureChannel channel;
+    if (!channel.handshakeAsClient(uintptr_t(sock.s), roomPsk, 1500))
+        return;
+
+    std::string hello = buildHelloJson(e);
+    if (!channel.sendFrame(msgHello, reinterpret_cast<const uint8_t*>(hello.data()), hello.size()))
+        return;
+
+    unsigned seenEpoch = e.securityEpoch.load();
+    RemoteState remote(e);
+    Counter connected{e.connected};
+
+    // Wait for initial authenticated MSG_DIRECTORY.
+    uint8_t msgType = 0;
+    std::vector<uint8_t> payload;
+    if (channel.recvFrame(msgType, payload, 1500) != crypto::RecvStatus::Ok || msgType != msgDirectory)
+        return;
+    {
+        auto* doc = json_loadb(reinterpret_cast<const char*>(payload.data()), payload.size(),
+                               JSON_REJECT_DUPLICATES, nullptr);
+        bool ok = doc && remote.applyDirectory(doc);
+        json_decref(doc);
+        if (!ok)
+            return;
+    }
+
+    static constexpr char subAll[] = R"({"all":true})";
+    if (!channel.sendFrame(msgSubscribe, reinterpret_cast<const uint8_t*>(subAll), sizeof(subAll) - 1))
+        return;
+
+    connected.update(true);
+    auto lastRx = std::chrono::steady_clock::now();
+    auto nextHb = std::chrono::steady_clock::now() + 200ms;
+
+    while (e.active) {
+        unsigned curEpoch = e.securityEpoch.load();
+        if (curEpoch != seenEpoch) {
+            seenEpoch = curEpoch;
+            if (!e.isArtistAllowed(remote.artist))
+                return;
+        }
+
+        auto st = channel.recvFrame(msgType, payload, 20);
+        if (st == crypto::RecvStatus::Closed)
+            return;
+        auto now = std::chrono::steady_clock::now();
+        if (st == crypto::RecvStatus::Ok) {
+            lastRx = now;
+            if (msgType == msgSignal) {
+                remote.applySignalBatch(payload);
+            } else if (msgType == msgDirectory) {
+                auto* doc = json_loadb(reinterpret_cast<const char*>(payload.data()), payload.size(),
+                                       JSON_REJECT_DUPLICATES, nullptr);
+                bool ok = doc && remote.applyDirectory(doc);
+                json_decref(doc);
+                if (!ok)
+                    return;
+            }
+        }
+        if (now - lastRx > 1500ms)
+            return;
+        if (now >= nextHb) {
+            uint8_t hb[4];
+            writeBe32(hb, uint32_t(remote.revision));
+            if (!channel.sendFrame(msgHeartbeat, hb, sizeof(hb)))
+                return;
+            nextHb = now + 200ms;
+        }
     }
 }
-struct PeerWorker {
+
+struct Worker {
     std::atomic<bool> done{false};
     std::thread thread;
-    ~PeerWorker() {
+    ~Worker() {
         if (thread.joinable())
             thread.join();
     }
 };
+
 } // namespace
-void Engine::networkLoop() {
-    const PeerFilter filter(std::getenv("SIGNAL_CULT_LINK_PEERS"));
-    httplib::Server server;
-    server.set_payload_max_length(4096);
-    server.set_read_timeout(1, 0);
-    server.set_write_timeout(0, 200000);
-    server.set_tcp_nodelay(true);
-    server.set_websocket_max_message_length(4096);
-    server.new_task_queue = [] { return new httplib::ThreadPool(12); };
-    server.WebSocket("/", [this, &filter](const httplib::Request& req, ws::WebSocket& socket) {
-        if (filter.allows(req.remote_addr))
-            publish(*this, socket);
-    });
-    server.Get("/", [this, &filter](const httplib::Request& req, httplib::Response& res) {
-        if (!filter.allows(req.remote_addr)) {
-            res.status = 403;
-            return;
+
+std::vector<NetworkInterface> listAllowedInterfaces() {
+    std::vector<NetworkInterface> result;
+    result.push_back({"127.0.0.1", "255.0.0.0", "Localhost only", true});
+
+    ULONG size = 16384;
+    std::vector<uint8_t> buf(size);
+    ULONG ret = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST |
+                                                  GAA_FLAG_SKIP_DNS_SERVER,
+                                     nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buf.data()), &size);
+    if (ret == ERROR_BUFFER_OVERFLOW) {
+        buf.resize(size);
+        ret = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST |
+                                                GAA_FLAG_SKIP_DNS_SERVER,
+                                   nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buf.data()), &size);
+    }
+    if (ret != NO_ERROR)
+        return result;
+
+    std::set<std::string> seen{"127.0.0.1"};
+    for (auto* adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buf.data()); adapter;
+         adapter = adapter->Next) {
+        if (adapter->OperStatus != IfOperStatusUp || adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK)
+            continue;
+        std::string friendly = wideToUtf8(adapter->FriendlyName);
+        if (friendly.empty())
+            friendly = "LAN";
+        for (auto* uni = adapter->FirstUnicastAddress; uni; uni = uni->Next) {
+            if (!uni->Address.lpSockaddr || uni->Address.lpSockaddr->sa_family != AF_INET)
+                continue;
+            auto* sin = reinterpret_cast<sockaddr_in*>(uni->Address.lpSockaddr);
+            uint32_t ip = ntohl(sin->sin_addr.s_addr);
+            if (!isPrivateOrLoopbackIpv4(ip) || isLoopbackIpv4(ip))
+                continue;
+            std::string addrStr = ipv4ToString(ip);
+            if (addrStr.empty() || !seen.insert(addrStr).second)
+                continue;
+            uint32_t mask = (uni->OnLinkPrefixLength == 0 || uni->OnLinkPrefixLength > 32)
+                                ? 0xffffff00u
+                                : (~uint32_t(0) << (32 - uni->OnLinkPrefixLength));
+            result.push_back({addrStr, ipv4ToString(mask), friendly, false});
         }
-        if (req.has_param("HOST_INFO")) {
-            res.set_content(R"({"NAME":"Signal Cult Link","EXTENSIONS":{"LISTEN":true},"WS_PORT":)" +
-                                std::to_string(req.local_port) + "}",
-                            "application/json");
-        } else
-            res.set_content(directory(*this), "application/json");
-    });
-    int port = server.bind_to_any_port("0.0.0.0");
-    if (port <= 0)
+    }
+    return result;
+}
+
+uint32_t subnetMaskForBindAddress(const std::string& bindAddress) {
+    if (bindAddress == "127.0.0.1")
+        return 0xff000000u;
+    for (const auto& iface : listAllowedInterfaces()) {
+        if (iface.address == bindAddress) {
+            uint32_t mask = 0;
+            if (parseIpv4(iface.mask, mask))
+                return mask;
+        }
+    }
+    return 0xffffff00u;
+}
+
+void Engine::networkLoop() {
+    WsaGuard wsa;
+    if (!wsa.ok) {
+        active = false;
         return;
-    std::thread worker([&] { server.listen_after_bind(); });
-    server.wait_until_ready();
-    Discovery discovery(port, newId());
-    std::map<std::string, PeerWorker> workers;
+    }
+
+    crypto::SecretBytes<crypto::keySize> psk;
+    if (!copyRoomPsk(psk.data())) {
+        active = false;
+        return;
+    }
+
+    std::string bindAddrStr = currentBindAddress();
+    uint32_t bindIp = 0;
+    if (!parseIpv4(bindAddrStr, bindIp) || !isPrivateOrLoopbackIpv4(bindIp)) {
+        bindAddrStr = "127.0.0.1";
+        bindIp = 0x7f000001u;
+    }
+    const uint32_t subnetMask = subnetMaskForBindAddress(bindAddrStr);
+    const PeerFilter filter(std::getenv("SIGNAL_CULT_LINK_PEERS"));
+
+    SocketHandle listenSock(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+    if (!listenSock.valid()) {
+        active = false;
+        return;
+    }
+    sockaddr_in bindSin{};
+    bindSin.sin_family = AF_INET;
+    bindSin.sin_addr.s_addr = htonl(bindIp);
+    bindSin.sin_port = 0; // Ephemeral port on the chosen interface ONLY (never 0.0.0.0).
+    if (bind(listenSock.s, reinterpret_cast<sockaddr*>(&bindSin), sizeof(bindSin)) != 0 ||
+        listen(listenSock.s, int(maxInboundTotal)) != 0) {
+        active = false;
+        return;
+    }
+    sockaddr_in boundSin{};
+    int boundLen = sizeof(boundSin);
+    if (getsockname(listenSock.s, reinterpret_cast<sockaddr*>(&boundSin), &boundLen) != 0) {
+        active = false;
+        return;
+    }
+    uint16_t port = ntohs(boundSin.sin_port);
+    listeningPort = int(port);
+    u_long nonBlocking = 1;
+    ioctlsocket(listenSock.s, FIONBIO, &nonBlocking);
+
+    AdmissionGuard admission;
+    std::list<std::unique_ptr<Worker>> inboundWorkers;
+    std::map<std::string, std::unique_ptr<Worker>> outboundWorkers;
+
+    BeaconDiscovery discovery(bindIp, subnetMask, port, psk.data());
+    if (!discovery.sock.valid()) {
+        listeningPort = 0;
+        active = false;
+        return;
+    }
     int ticks = 0;
+
     while (active) {
-        for (auto it = workers.begin(); it != workers.end();) {
-            if (it->second.done)
-                it = workers.erase(it);
+        // Reap finished inbound and outbound workers.
+        for (auto it = inboundWorkers.begin(); it != inboundWorkers.end();) {
+            if ((*it)->done)
+                it = inboundWorkers.erase(it);
             else
                 ++it;
         }
-        discovery.poll((ticks++ % 40) == 0);
-        if (!discovery.remote.empty()) {
-            auto address = discovery.remote;
-            if (filter.allows(address.substr(0, address.find(':'))) && !workers.count(address) &&
-                workers.size() < 8) {
-                auto& peer = workers[address];
-                peer.thread = std::thread([this, address, &peer] {
-                    subscribe(*this, address);
-                    peer.done = true;
-                });
-            }
-            discovery.remote.clear();
+        for (auto it = outboundWorkers.begin(); it != outboundWorkers.end();) {
+            if (it->second->done)
+                it = outboundWorkers.erase(it);
+            else
+                ++it;
         }
-        std::this_thread::sleep_for(5ms);
+
+        // Accept pending inbound TCP connections with strict scope + admission limits.
+        for (int accepts = 0; accepts < 8; ++accepts) {
+            sockaddr_in peerSin{};
+            int peerLen = sizeof(peerSin);
+            SOCKET rawClient = accept(listenSock.s, reinterpret_cast<sockaddr*>(&peerSin), &peerLen);
+            if (rawClient == INVALID_SOCKET)
+                break;
+            SocketHandle client(rawClient);
+            if (peerSin.sin_family != AF_INET)
+                continue;
+            uint32_t peerIp = ntohl(peerSin.sin_addr.s_addr);
+            if (!isAllowedPeerIp(peerIp, bindIp, subnetMask, filter) || !admission.tryAdmit(peerIp))
+                continue;
+
+            auto w = std::make_unique<Worker>();
+            Worker* wPtr = w.get();
+            SOCKET raw = client.release();
+            w->thread = std::thread([this, raw, &psk, peerIp, &admission, wPtr] {
+                publishPeer(*this, SocketHandle(raw), psk.data(), peerIp, admission);
+                admission.release(peerIp);
+                wPtr->done = true;
+            });
+            inboundWorkers.push_back(std::move(w));
+        }
+
+        // Authenticated multicast discovery (every ~200ms).
+        auto discovered = discovery.poll((ticks++ % 40) == 0, filter);
+        for (const auto& endpoint : discovered) {
+            if (outboundWorkers.count(endpoint) || outboundWorkers.size() >= maxOutboundPeers)
+                continue;
+            auto w = std::make_unique<Worker>();
+            Worker* wPtr = w.get();
+            w->thread = std::thread([this, endpoint, &psk, wPtr] {
+                subscribePeer(*this, endpoint, psk.data());
+                wPtr->done = true;
+            });
+            outboundWorkers.emplace(endpoint, std::move(w));
+        }
+
+        // Short select wait on listening socket so accepts are instant and CPU stays idle.
+        fd_set rfds;
+        FD_ZERO(&rfds);
+        FD_SET(listenSock.s, &rfds);
+        timeval tv{};
+        tv.tv_sec = 0;
+        tv.tv_usec = 5000;
+        select(0, &rfds, nullptr, nullptr, &tv);
     }
-    server.stop();
-    worker.join();
+
+    listenSock.close();
+    listeningPort = 0;
+    inboundWorkers.clear();
+    outboundWorkers.clear();
 }

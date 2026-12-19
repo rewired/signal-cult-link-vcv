@@ -187,12 +187,24 @@ template <class M> struct Panel : ModuleWidget {
             hit(
                 131, 9, 62, 26,
                 [] {
-                    if (!bridge.active)
+                    if (!bridge.active) {
                         bridge.start();
-                    else
-                        createMenu()->addChild(createMenuItem("Disconnect LAN", "", [] { bridge.stop(); }));
+                    } else {
+                        auto* menu = createMenu();
+                        menu->addChild(createCheckMenuItem(
+                            "Lock session", "Block new peers", [] { return bridge.sessionLocked.load(); },
+                            [] { bridge.setSessionLocked(!bridge.sessionLocked.load()); }));
+                        menu->addChild(createMenuItem("Disconnect", bridge.currentBindAddress(),
+                                                      [] { bridge.stop(); }));
+                    }
                 },
-                [] { return bridge.active ? "Manage LAN connection" : "Connect to the local network"; });
+                [] {
+                    std::string addr = bridge.currentBindAddress();
+                    if (!bridge.active)
+                        return "Connect encrypted session (" + addr + ")";
+                    return std::string("Encrypted session active (") + addr +
+                           (bridge.sessionLocked.load() ? ", locked)" : ")");
+                });
             hit(
                 7, 47, 196, 69,
                 [] {
@@ -257,6 +269,121 @@ template <class M> struct Panel : ModuleWidget {
         if (!m)
             return;
         if constexpr (session) {
+            menu->addChild(createMenuItem(bridge.active ? "Disconnect" : "Connect encrypted session",
+                                          bridge.currentBindAddress(), [] {
+                                              if (bridge.active)
+                                                  bridge.stop();
+                                              else
+                                                  bridge.start();
+                                          }));
+            menu->addChild(createCheckMenuItem(
+                "Lock session", bridge.sessionLocked.load() ? "ON" : "OFF",
+                [] { return bridge.sessionLocked.load(); },
+                [] { bridge.setSessionLocked(!bridge.sessionLocked.load()); }));
+            menu->addChild(new ui::MenuSeparator);
+            if (settingsError)
+                menu->addChild(createMenuLabel("Settings error — check Rack log before reconnecting"));
+            menu->addChild(createSubmenuItem("Session key", bridge.maskedSessionKey(), [](Menu* sub) {
+                sub->addChild(createMenuLabel("Key: " + bridge.maskedSessionKey()));
+                sub->addChild(createMenuItem("Copy session key", "", [] {
+                    std::string key = bridge.sessionKeyCopy();
+                    if (!key.empty() && APP && APP->window && APP->window->win)
+                        glfwSetClipboardString(APP->window->win, key.c_str());
+                    if (!key.empty())
+                        crypto::secureZero(key.data(), key.size());
+                }));
+                sub->addChild(createMenuItem("Paste session key", "", [] {
+                    if (!APP || !APP->window || !APP->window->win)
+                        return;
+                    const char* clip = glfwGetClipboardString(APP->window->win);
+                    if (!clip)
+                        return;
+                    std::string raw(clip);
+                    size_t a = raw.find_first_not_of("\t\r\n");
+                    size_t b = raw.find_last_not_of("\t\r\n");
+                    if (a == std::string::npos)
+                        return;
+                    std::string trimmed = raw.substr(a, b - a + 1);
+                    if (bridge.setSessionKey(trimmed)) {
+                        saveLocalSecurity();
+                        if (bridge.active) {
+                            bridge.stop();
+                            bridge.start();
+                        }
+                    }
+                    crypto::secureZero(raw.data(), raw.size());
+                    crypto::secureZero(trimmed.data(), trimmed.size());
+                }));
+                editName(
+                    sub, "Custom passphrase (8-128 bytes)", "",
+                    [](std::string s) {
+                        if (bridge.setSessionKey(s)) {
+                            saveLocalSecurity();
+                            if (bridge.active) {
+                                bridge.stop();
+                                bridge.start();
+                            }
+                        }
+                        if (!s.empty())
+                            crypto::secureZero(s.data(), s.size());
+                    },
+                    8, 128, "Enter passphrase", true);
+                sub->addChild(createMenuItem("Generate new session key", "", [] {
+                    std::string fresh = crypto::generateRoomKey();
+                    if (bridge.setSessionKey(fresh)) {
+                        saveLocalSecurity();
+                        if (bridge.active) {
+                            bridge.stop();
+                            bridge.start();
+                        }
+                    }
+                    if (!fresh.empty())
+                        crypto::secureZero(fresh.data(), fresh.size());
+                }));
+                sub->addChild(createMenuLabel("Stored locally — never saved in patches"));
+            }));
+            menu->addChild(createSubmenuItem("Network interface", bridge.currentBindAddress(), [](Menu* sub) {
+                auto current = bridge.currentBindAddress();
+                for (const auto& iface : listAllowedInterfaces()) {
+                    std::string addr = iface.address;
+                    std::string label = iface.name + " (" + addr + ")";
+                    sub->addChild(createCheckMenuItem(
+                        label, iface.loopback ? "Safe default" : "Private LAN",
+                        [current, addr] { return current == addr; },
+                        [addr] {
+                            if (bridge.setBindAddress(addr)) {
+                                saveLocalSecurity();
+                                if (bridge.active) {
+                                    bridge.stop();
+                                    bridge.start();
+                                }
+                            }
+                        }));
+                }
+            }));
+            menu->addChild(createCheckMenuItem(
+                "Ableton Link LAN sync", "Unencrypted UDP",
+                [] { return bridge.abletonLinkEnabled.load(); },
+                [] {
+                    bridge.abletonLinkEnabled = !bridge.abletonLinkEnabled.load();
+                    saveLocalSecurity();
+                }));
+            menu->addChild(createSubmenuItem("Approved peers", "", [](Menu* sub) {
+                auto list = bridge.approvedPeers();
+                if (list.empty()) {
+                    sub->addChild(createMenuLabel("No approved peers yet"));
+                } else {
+                    sub->addChild(createMenuLabel("Click a peer to revoke & disconnect"));
+                    for (const auto& [id, name] : list) {
+                        sub->addChild(createMenuItem(name + " [" + id.substr(0, 4) + "]", "Revoke",
+                                                     [id] { bridge.revokeArtist(id); }));
+                    }
+                }
+                sub->addChild(new ui::MenuSeparator);
+                sub->addChild(createMenuItem("Reset approved & blocked list", "",
+                                             [] { bridge.clearApprovedArtists(); }));
+            }));
+            menu->addChild(new ui::MenuSeparator);
             menu->addChild(createSubmenuItem("Link accent", "", [](Menu* choices) {
                 const char* names[] = {"Red", "Yellow", "Green", "Blue", "Turquoise", "Purple"};
                 for (int i = 0; i < 6; i++)
@@ -267,12 +394,6 @@ template <class M> struct Panel : ModuleWidget {
             if (!bridge.active)
                 menu->addChild(createMenuItem("New artist ID for copied patch", "",
                                               [] { bridge.identify(newId(), bridge.artistName()); }));
-            menu->addChild(createMenuItem(bridge.active ? "Disconnect LAN" : "Connect LAN", "", [] {
-                if (bridge.active)
-                    bridge.stop();
-                else
-                    bridge.start();
-            }));
             menu->addChild(createMenuLabel("Online sources"));
             for (auto* b : bridge.available())
                 menu->addChild(createMenuLabel(describe(b)));
@@ -335,9 +456,15 @@ template <class M> struct Panel : ModuleWidget {
         int left = session ? 131 : send ? 90 : 116;
         g.rect(left, 11, right - left, 21, 4, rgb(0x10100e));
         std::string action;
-        if constexpr (session)
-            action = bridge.active ? "LAN ON" : "LAN OFF";
-        else if constexpr (send)
+        if constexpr (session) {
+            bool local = bridge.isLoopback();
+            if (!bridge.active)
+                action = local ? "LOC OFF" : "LAN OFF";
+            else if (bridge.sessionLocked.load())
+                action = "LOCKED";
+            else
+                action = local ? "LOC ON" : "LAN ON";
+        } else if constexpr (send)
             action = m ? m->bank->title() : "Send 1";
         else
             action = "ALL 8";
@@ -379,8 +506,10 @@ template <class M> struct Panel : ModuleWidget {
             g.label(77, 271, "LAUNCH", 8, g.dim, g.title);
             int grid = m ? int(m->params[Session::GRID].getValue()) : 1;
             g.label(77, 290, grid == 0 ? "BEAT" : grid == 1 ? "BAR" : "PHRASE", 12, g.color, g.mono);
-            g.label(60, 332, string::f("LINK %d  RX %d", int(bridge.peers), int(bridge.connected)), 11,
-                    g.text, g.mono);
+            std::string status = bridge.abletonLinkEnabled.load()
+                                     ? string::f("LINK %d  RX %d", int(bridge.peers), int(bridge.connected))
+                                     : string::f("LINK OFF RX %d", int(bridge.connected));
+            g.label(60, 332, status, 11, g.text, g.mono);
         } else {
             for (int i = 0; i < lanes; i++) {
                 Channel* ch = nullptr;

@@ -15,7 +15,7 @@
         "Clock generator"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#session",
-      "description": "Synchronize tempo, transport and reset across Rack sessions with Ableton Link"
+      "description": "Synchronize tempo, transport and encrypted sessions across Rack instances"
     },
     {
       "slug": "Send",
@@ -24,7 +24,7 @@
         "External"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#send",
-      "description": "Publish eight lanes of CV, pitch, gates or triggers to a trusted LAN"
+      "description": "Publish eight encrypted lanes of CV, pitch, gates or triggers over Link"
     },
     {
       "slug": "Receive",

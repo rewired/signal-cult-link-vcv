@@ -3,6 +3,9 @@
 using namespace std::chrono_literals;
 int main() {
     Engine a,b,c;
+    auto key = crypto::generateRoomKey();
+    a.setSessionKey(key); b.setSessionKey(key); c.setSessionKey(key);
+    a.abletonLinkEnabled = true; b.abletonLinkEnabled = true; c.abletonLinkEnabled = true;
     auto expect=[&](const char* title,auto test) {
         auto until=std::chrono::steady_clock::now()+8s;
         while(!test()) {
@@ -54,4 +57,3 @@ int main() {
     c.toggle=true;
     expect("Three stopped",[&]{return a.position==-1 && b.position==-1 && c.position==-1;});
 }
-

@@ -5,6 +5,8 @@ int main(int argc,char** argv) {
     if(argc!=2) return 2;
     bool first=argv[1][0]=='A';
     Engine node;
+    node.setSessionKey("PROCESS-TEST-SHARED-KEY-2026");
+    node.abletonLinkEnabled = true;
     auto& tx=*node.addSend();
     tx.volts[0]=first?2.25f:-4.5f;
     node.start();

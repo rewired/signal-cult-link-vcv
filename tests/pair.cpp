@@ -11,6 +11,9 @@ template<class F> void expect(const char* title,F check) {
 }
 int main() {
     Engine a,b;
+    auto key = crypto::generateRoomKey();
+    a.setSessionKey(key); b.setSessionKey(key);
+    a.abletonLinkEnabled = true; b.abletonLinkEnabled = true;
     auto& atx=*a.addSend();
     auto& btx=*b.addSend();
     auto& arx=*a.source(b.artistId,btx.id);
@@ -40,4 +43,3 @@ int main() {
     ++btx.events[5];
     expect("No replay",[&]{return arx.events[5]==8;});
 }
-

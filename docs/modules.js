@@ -4,14 +4,14 @@ const modules={
  steps:[[10,46,10,305,1,"Accent","Mark a boundary","Right-click Plate and choose Accent. Choose a preset or type a hex color such as #6491FF in the custom field.","Default adapts the blue to the panel theme. Your custom color stays fixed."]]},
  session:{width:210,exercise:"With the other musicians’ agreement, select BAR and press RUN once. At 120 BPM the display advances every half second. Count four beats between BAR pulses and four bars between PHRASE pulses. Press RUN again to stop.",
  steps:[
- [131,10,64,23,1,"LAN OFF / LAN ON","Join the network","Click LAN OFF to enable local networking. Click LAN ON and choose Disconnect LAN to leave without stopping the others.","LAN ON means the interface is enabled. Check LINK and RX at the bottom to see who is connected."],
+ [131,10,64,23,1,"LOC / LAN / LOCKED","Join the room","Click LOC OFF for localhost or LAN OFF for the selected private adapter. Click the active status for Lock session or Disconnect.","RX counts sources by artist. Enable Ableton Link separately for shared transport."],
  [7,47,196,46,-1,"Artist and position","Read the transport","Click this display to name the artist. The left digits show tempo in BPM. On the right, 01.1.1 means phrase one, bar one, beat one.","STOP is idle. ARMED waits for the selected boundary. PLAY means this instance is running."],
  [7,94,196,22,1,"Beat strip","Follow the phrase","Each segment is a quarter note. Each group of four is a bar. The brighter first segment of each group marks the downbeat.","The moving light wraps after 16 beats. At 120 BPM a full pass takes eight seconds."],
- [7,123,106,38,-1,"RUN","Start or stop together","Press the round button or send a rising edge of at least 1 V to the left input. RUN toggles the shared transport. A second press cancels a pending start or stops playback.","Joining a running set? Connect and wait for PLAY. Pressing RUN can stop everyone."],
+ [7,123,106,38,-1,"RUN","Start or stop together","Press the round button or send a rising edge of at least 1 V to the left input. RUN controls local playback and shares it only with Ableton Link sync enabled. A second press cancels a pending start or stops playback.","Joining a running set? Connect and wait for PLAY. Pressing RUN can stop everyone."],
  [7,161,106,38,-1,"RST","Return to beat one","Tap RST or trigger the adjacent input. During playback all participants return to 1.1.1 on the next beat with at least 50 ms of lead time.","While stopped, RST emits a pulse and leaves RUN low."],
  [7,199,106,56,-1,"TEMPO / BPM","Change the shared tempo","Tap minus or plus to change the tempo by one BPM. The buttons cover 20–300 BPM.","Every participant follows the change. Agree on a tempo operator before the set."],
  [7,255,106,58,-1,"LAUNCH","Choose when to enter","Set the switch to BEAT, BAR or PHRASE before connecting. BAR is the default. A late arrival waits locally while the other performers continue.","At 120 BPM the three intervals are 0.5, 2 and 8 seconds."],
- [7,313,106,38,-1,"LINK / RX","Check the two connections","LINK counts other Ableton Link participants. RX counts remote Signal Cult Link connections for receiving channels.","With one partner expect LINK 1 and RX 1. LINK 1 and RX 0 means you may share tempo without any incoming channels."],
+ [7,313,106,38,-1,"LINK / RX","Check the two connections","LINK OFF means the clock is local. With sync on, LINK counts other Ableton Link participants. RX counts remote Signal Cult Link connections for receiving channels.","With one partner expect RX 1. Both must opt into sync for LINK 1. LINK 1 and RX 0 means you may share tempo without any incoming channels."],
  [119,123,84,38,1,"CLK","Clock a sequencer","Patch this output to a clock input expecting one pulse per quarter note. Each pulse reaches 10 V for 1 ms.","At 120 BPM the pulses are 500 ms apart. Use this local clock on each computer."],
  [119,161,84,38,1,"BAR","Mark each downbeat","This output pulses at the start of every four-beat bar. Use it to retrigger movement or accent the first beat.","Look for a 10 V, 1 ms pulse on beats 1, 5, 9 and 13 of the phrase."],
  [119,199,84,38,1,"PHRASE","Advance a scene","Patch this output to a scene sequencer. It sends a 10 V pulse for 1 ms at the start of each four-bar phrase.","The pulse coincides with the first light on the beat strip."],
@@ -49,8 +49,8 @@ const captures=@@CAPTURES@@;
 const panelNotes={
  plate:{connected:'The divider works without a session.',disconnected:''},
  session:{
-  connected:'Keys is connected. LINK and RX both read 1.',
-  disconnected:'Keys has left. LINK and RX both read 0. LAN stays on and playback continues.'
+  connected:'Keys is connected. RX reads 1 and the clock is local (LINK OFF).',
+  disconnected:'Keys has left. RX reads 0. LOC stays on and local playback continues.'
  },
  send:{
   connected:'Input 5 reads +6.30 V from Keys via receive output 3. Cables are hidden.',

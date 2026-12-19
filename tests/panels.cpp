@@ -31,8 +31,12 @@ using namespace rack;
 #include <app/CableWidget.hpp>
 #include <GLFW/glfw3.h>
 #include "../src/engine.hpp"
+#include "../src/settings.hpp"
 static ::Engine partner;
 static bool manual=false;
+static char role=0;
+static const char* artists[]={"0123456789abcdef0123456789abcdef","1123456789abcdef0123456789abcdef"};
+static const char* banks[]={"abcdef0123456789abcdef0123456789","bbcdef0123456789abcdef0123456789"};
 struct Probe:widget::Widget {
     int frame=0;
     app::ModuleWidget* panels[3]{};
@@ -57,7 +61,39 @@ struct Probe:widget::Widget {
             e.pos=math::Vec(154,21); panels[0]->onButton(e);
         }
         auto* transport=panels[0]->module;
+        if (role) {
+            // Two independent Rack processes with a shared test key and Link enabled.
+            // Each receives the other process's PHASE through SEND channel one.
+            static bool started=false, remote=false, running=false;
+            static int wraps=0;
+            static float last=0;
+            static double launch=0;
+            double now=glfwGetTime();
+            if (role=='A' && !started && now>5.) {
+                transport->params[0].setValue(1);
+                started=true;
+            } else if (started) transport->params[0].setValue(0);
+            float phase=transport->outputs[3].getVoltage();
+            float rx=panels[2]->module->outputs[0].getVoltage();
+            if (transport->outputs[2].getVoltage()>5) {
+                if (!running) launch=now;
+                running=true;
+                if (rx>1 && rx<9 && std::abs(rx-phase)<1) remote=true;
+                if (last-phase>5) ++wraps;
+                last=phase;
+            }
+            if (wraps>=16 && remote && now-launch>=8.) {
+                fprintf(stderr,"Rack %c received peer phase and crossed 16 beats in %.3f s\n",role,now-launch);
+                APP->window->close();
+            } else if (now>32.) {
+                fprintf(stderr,"Rack %c timeout wraps=%d remote=%d\n",role,wraps,remote);
+                std::abort();
+            }
+            return;
+        }
         if(frame==12) {
+            if (!loadSecuritySettings(partner, asset::user("SignalCultLink-security.json")))
+                std::abort();
             partner.identify("0123456789abcdef0123456789abcdef","Keys");
             auto bank=partner.addSend("abcdef0123456789abcdef0123456789");
             bank->rename("Chords");
@@ -104,6 +140,7 @@ struct Probe:widget::Widget {
 int main(int argc,char** argv){
  if(argc<3)return 1;
  manual=argc>3 && std::string(argv[3])=="--manual";
+ if(argc>3 && (std::string(argv[3])=="A" || std::string(argv[3])=="B")) role=*argv[3];
  settings::devMode=true;asset::systemDir=argv[1];asset::userDir=argv[2];
  system::init();system::resetFpuFlags();asset::init();logger::init();random::init();string::init();
  settings::init();settings::load();settings::showTipsOnLaunch=false;network::init();audio::init();rtaudioInit();midi::init();rtmidiInit();
@@ -133,6 +170,19 @@ int main(int argc,char** argv){
           "artistId","0123456789abcdef0123456789abcdef","sendId","abcdef0123456789abcdef0123456789",
           "channel",k,"artist","Keys","send","Chords","name",k==0?"Filter envelope":k==1?"Arpeggio":"Velocity","type",k==1?1:0));
     }
+    if (role) {
+        int self=role=='B';
+        if(i==0) {
+            json_object_set_new(data,"artistId",json_string(artists[self]));
+            m->params[2].setValue(2.f);
+        }
+        if(i==1) json_object_set_new(data,"id",json_string(banks[self]));
+        if(i==2) {
+            auto* route=json_array_get(json_object_get(data,"routes"),0);
+            json_object_set_new(route,"artistId",json_string(artists[1-self]));
+            json_object_set_new(route,"sendId",json_string(banks[1-self]));
+        }
+    }
     m->dataFromJson(data); json_decref(data);
     ctx->engine->addModule(m);
     auto* panel=probe->panels[i]=model->createModuleWidget(m);
@@ -159,6 +209,3 @@ int main(int argc,char** argv){
  delete ctx;contextSet(nullptr);window::destroy();ui::destroy();library::destroy();midi::destroy();audio::destroy();
  plugin::destroy();network::destroy();settings::destroy();logger::destroy();
 }
-
-
-

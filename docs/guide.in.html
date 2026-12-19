@@ -112,9 +112,9 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <div class="row"><button id="prev" aria-label="Previous control">←</button><span id="counter"></span><button id="next" aria-label="Next control">→</button></div></div>
 </div>
 <section id="loss" hidden aria-live="polite">
-<p><strong>Keys left the session.</strong> Your LAN stays on and playback continues. Choose <strong>Connected</strong> to see the same rack before the disconnect.</p>
+<p><strong>Keys left the session.</strong> Your local session stays on and playback continues. Choose <strong>Connected</strong> to see the same rack before the disconnect.</p>
 <div class="changes">
-<a href="#tour" data-focus="5"><b>1</b> session · LINK 1 / RX 1 → <em>0 / 0</em></a>
+<a href="#tour" data-focus="5"><b>1</b> session · LINK OFF / RX 1 → <em>RX 0</em></a>
 <a href="#tour" data-focus="12"><b>2</b> receive · Keys/Chords → <em>OFFLINE</em></a>
 <a href="#tour" data-focus="10"><b>3</b> send · +6.30 V → <em>0 V</em></a>
 </div></section>
@@ -131,30 +131,30 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <li>Restart Rack, right-click an empty space and search for <b>Signal Cult Link</b>. Start with session and send. Use the same preview build on both computers.</li>
 </ol>
 </details>
-<div class="note"><strong>Before connecting</strong><p>Use a trusted, isolated LAN. Compatible Link participants share tempo and transport. Anyone who can reach the server can read published signals without signing in. Check with the other musicians before testing RUN or RST.</p></div>
+<div class="note"><strong>Before connecting</strong><p>Signal Cult Link binds to <b>127.0.0.1</b> (localhost only) by default and protects SEND/RECEIVE connections with a local <b>Session key</b> (end-to-end encrypted, mutually authenticated). Windows DPAPI protects the key for your Windows account in <code>%LOCALAPPDATA%&#92;Rack2&#92;SignalCultLink-security.json</code> and never saved in <code>.vcv</code> patches. Choose a private LAN interface and share the Session key when collaborating across computers. <b>Ableton Link LAN sync</b> (unencrypted UDP multicast) is off by default and opt-in.</p></div>
 <h2>1 &nbsp; Check the clock on your own</h2>
 <ol><li>Start VCV Rack. Right-click an empty area and search for <b>Signal Cult Link</b>. Add one <b>session</b> and one <b>send</b>.</li>
 <li>Click the large display on session, enter <b>Drums</b> and press Enter. Click the header display on send and name the bank <b>Rhythm</b>.</li>
-<li>Patch <b>PHASE</b> to send input 1 (CV) and <b>CLK</b> to input 2 (TRIG). Click <b>LAN OFF</b>, then press <b>RUN</b> once.</li>
+<li>Patch <b>PHASE</b> to send input 1 (CV) and <b>CLK</b> to input 2 (TRIG). Click <b>LOC OFF</b> (or <b>LAN OFF</b>), then press <b>RUN</b> once.</li>
 <li><b>ARMED</b> means the transport is waiting for the launch grid. At <b>PLAY</b>, the indicator moves through 16 beats. The voltage in row one rises and resets on each beat. Row two flashes every 500 ms at 120 BPM.</li></ol>
-<p><b>LINK 0 · RX 0</b> is normal when playing alone. A local send does not appear in the same instance’s source list. Press RUN to stop before the next test.</p>
+<p><b>LINK OFF · RX 0</b> is normal when playing alone. A local send does not appear in the same instance’s source list. Press RUN to stop before the next test.</p>
 <h2>2 &nbsp; Connect another instance</h2>
 <ol><li>Open another Rack instance with the same plugin build, locally or on a second computer on the LAN. Use a separate patch with <b>session</b> and <b>receive</b>. Name this artist <b>Visuals</b>. If you copied a patch, <a href="#save">change its artist ID</a> first.</li>
-<li>Select <b>BAR</b> and click <b>LAN OFF</b>. With only these two instances connected, each should show <b>LINK 1</b> and <b>RX 1</b>.</li>
+<li>For two computers, choose the private LAN adapter on each one and paste the same <b>Session key</b> in the session context menu. Select <b>BAR</b> and click <b>LOC OFF / LAN OFF</b>. With two instances connected, <b>RX</b> reads <b>1</b> (and <b>LINK 1</b> if Ableton Link LAN sync is enabled).</li>
 <li>Click <b>ALL 8</b> on receive and choose <b>Drums → Rhythm</b>. Outputs 1 and 2 now carry the ramp and trigger. To assign just one output, click its row.</li>
-<li>Press RUN once on either instance. Both displays should show the same musical position. Click <b>M</b> on output 2. Only that output should fall to 0 V. Click <b>MUTE</b> to restore it.</li></ol>
-<p>When finished, stop the shared transport, then press and release RST. Choose <b>LAN ON → Disconnect LAN</b> to disconnect your own instance.</p>
+<li>Press RUN on Drums to see the ramp on Visuals. For shared playback, enable <b>Ableton Link LAN sync</b> on both instances on a trusted network before starting. Click <b>M</b> on output 2. Only that output should fall to 0 V. Click <b>MUTE</b> to restore it.</li></ol>
+<p>When finished, stop the shared transport, then press and release RST. Click the header status pill (<b>LOC ON</b> / <b>LAN ON</b> / <b>LOCKED</b>) and choose <b>Disconnect</b>.</p>
 </article>
 <article id="session" data-title="session">
 <div class="eyebrow">14 HP · TRANSPORT</div><h1>session</h1>
-<p class="intro">Use one session per Rack instance. Select your launch grid before connecting. If a performance is already running, your patch joins automatically.</p>
+<p class="intro">Use one session per Rack instance. Select your launch grid before connecting. RUN, RST and tempo are local by default. The shared controls below apply when participants enable Ableton Link LAN sync. A running performance then joins automatically on the selected grid.</p>
 <h2>Start, stop and reset</h2>
 <p>The two left jacks accept triggers. A rising edge reaching 1 V acts like the round button to its right. <b>RUN</b> toggles the transport. Holding a gate high does not force playback to continue.</p>
 <table><thead><tr><th>Display</th><th>Local state</th><th>Press RUN to…</th></tr></thead><tbody>
 <tr><td>STOP</td><td>Clock and phase ramp are idle.</td><td>Request a shared start</td></tr>
 <tr><td>ARMED</td><td>Waiting for the launch boundary.</td><td>Cancel the pending start or stop the group</td></tr>
 <tr><td>PLAY</td><td>The local patch is running.</td><td>Stop everyone immediately</td></tr></tbody></table>
-<div class="note"><b>Joining mid-performance</b><p>Connect to the LAN and wait for PLAY. Pressing RUN again can stop everyone. To leave on your own, choose Disconnect LAN.</p></div>
+<div class="note"><b>Joining mid-performance</b><p>With Ableton Link sync enabled, connect and wait for PLAY. Pressing RUN again can stop everyone. To leave on your own, choose Disconnect.</p></div>
 <p>During PLAY, <b>RST</b> returns everyone to 1.1.1 on the next beat that gives the network at least 50 ms of notice. If the upcoming beat is closer, the reset lands one beat later. When stopped, RST emits a reset pulse without starting playback.</p>
 <h2>Read the display</h2>
 <p><code>03.2.4</code> means phrase three, bar two, beat four. The 16 segments show the current phrase. Each bar has four quarter notes and each phrase has four bars. The tempo buttons change the shared tempo by one BPM per tap, from 20 to 300 BPM.</p>
@@ -220,9 +220,9 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <h2>Before the show</h2>
 <ul><li>Use the same plugin build, one session per instance, distinct artist IDs and separate patches.</li>
 <li>Agree on who operates RUN, RST and tempo. One person starts the performance. Everyone else waits for PLAY.</li>
-<li>Connect to the LAN. With three participants and no other Link devices, each should see <b>LINK 2</b> and <b>RX 2</b>. Check source names in the menu.</li>
+<li>Enable Ableton Link LAN sync on each computer for shared playback. With three participants and no other Link devices, each should see <b>LINK 2</b> and <b>RX 2</b>. Check source names in the menu.</li>
 <li>Test each route separately. For a held gate, check the falling edge too. Check the image on the actual projector.</li>
-<li>Rehearse leaving with Disconnect LAN and rejoining on PHRASE. Check alignment after the first bar.</li></ul>
+<li>Rehearse leaving with Disconnect and rejoining on PHRASE. Check alignment after the first bar.</li></ul>
 <h2>If the picture lags</h2>
 <p>At 24 fps a frame lasts about 41.7 ms. For predictable movement, use the local PHASE or BAR output. A brief TRIG can fall between video frames. Try an envelope with a 100 ms decay to make the hit visible. This version has no adjustable latency compensation.</p>
 </article>
@@ -245,26 +245,30 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <p>Restart Rack after installation. Clear browser filters and search for <b>Signal Cult Link</b>. The Windows installation folder is <code>%LOCALAPPDATA%&#92;Rack2&#92;plugins-win-x64&#92;SignalCultLink</code>. It should contain plugin.dll, plugin.json and res. Check <code>%LOCALAPPDATA%&#92;Rack2&#92;log.txt</code> for loading errors.</p>
 <h2>Compare LINK and RX</h2>
 <table><thead><tr><th>Symptom</th><th>What to check</th></tr></thead><tbody>
-<tr><td>Both counters read 0</td><td>Is LAN ON at both ends? Are both computers on the same local network segment? Check that the network allows direct connections and multicast between participants.</td></tr>
-<tr><td>LINK exceeds RX</td><td>Other Link apps can share tempo. Check plugin versions, artist IDs, mDNS and whether Rack is reachable on the private LAN.</td></tr>
+<tr><td>Both counters read 0</td><td>Are both instances connected with the same <b>Session key</b> and on the same <b>Network interface</b> subnet? Check whether <b>Lock session</b> is blocking new peers, and remember <b>Ableton Link LAN sync</b> is off by default.</td></tr>
+<tr><td>LINK exceeds RX</td><td>Other Ableton Link apps can share tempo when Link LAN sync is enabled. Check plugin versions, matching Session keys, artist IDs, Lock session status and whether the selected private LAN interface allows UDP multicast (239.255.77.77:53549) and TCP.</td></tr>
 <tr><td>RX is active but a source is missing</td><td>Has the other artist added a send? Look under Online sources on session. Your own instance does not appear there.</td></tr>
 <tr><td>Stuck on ARMED</td><td>At 60 BPM, PHRASE can take 16 seconds to reach the next boundary. Wait a full grid interval before pressing RUN again.</td></tr>
 <tr><td>Connected but reading 0 V</td><td>Check the cable at send, the channel, type and artist ID. Look for MUTE or OFFLINE. A TRIG pulse lasts just 1 ms.</td></tr>
 <tr><td>Wrong source after copying</td><td>Compare the short IDs and follow the <a href="#save">template instructions</a>.</td></tr></tbody></table>
-<p>To limit OSCQuery connections, set the Windows environment variable SIGNAL_CULT_LINK_PEERS before launching Rack. Enter exact IPv4 addresses separated by commas without spaces, for example 192.168.1.20,192.168.1.21. Include your own LAN address for multiple instances on one computer. Apply the filter on every participant. With the variable unset, OSCQuery accepts all reachable peers when LAN is on. The filter covers incoming directory requests and subscriptions and outgoing subscriptions. It does not authenticate peers, encrypt traffic or restrict Ableton Link or mDNS. Use a trusted, isolated network.</p>
-<p>Each remote directory may contain up to 64 SEND banks and 256 KiB. The process remembers up to 512 discovered identities, with additional space for restoring saved routes up to 1,024 total. Existing routes retain their addresses. New identities above the limit are ignored until Rack restarts. If Rack logs a restore limit warning, restart and reopen the original before saving.</p>
+<p>All SEND/RECEIVE traffic is encrypted with AES-256-GCM and mutually authenticated via ephemeral ECDH P-256 and a PBKDF2-HMAC-SHA256 room key derived from your local <b>Session key</b>. Use <b>Lock session</b> once your group has joined to reject new peers even if they have the key, or revoke individual peers from <b>Approved peers</b>. You can also set the Windows environment variable <code>SIGNAL_CULT_LINK_PEERS</code> (comma-separated exact IPv4 addresses) as an additional IPv4 allowlist.</p>
+<p>Each remote artist may publish up to 32 SEND banks. The process remembers up to 512 discovered identities, with additional space for restoring saved routes up to 1,024 total. Existing routes retain their addresses. CV and pitch voltages are clamped to &plusmn;12 V, trigger catch-up queues are bounded, and display names are sanitized.</p>
 <p>Review the Rack firewall rules with your network administrator. Use a trusted private network. You do not need to forward ports to the internet.</p>
 </article>
 <article id="tech" data-title="Technical limits">
 <div class="eyebrow">DEVELOPMENT BUILD · @@version@@</div><h1>What travels over the network</h1>
 <p>Signal Cult Link is a standalone Rack plugin for Windows x64, tested locally with Rack Free 2.6.6. Its internal version is <b>@@version@@</b>. The manifest uses <b>@@abi@@</b> for Rack 2 compatibility.</p>
-<ul><li><b>Ableton Link Arrangement Sync</b> shares tempo, transport and musical position. Each instance generates its own clock and polls position roughly every millisecond.</li>
-<li><b>mDNS and DNS-SD</b> discover OSCQuery services through <code>_oscjson._tcp.local.</code>. The directory is available over HTTP. Each participant uses LISTEN to subscribe to all eight channels of every remote SEND. WebSockets carry binary OSC messages.</li>
-<li>OSC addresses run from <code>/&lt;send-id&gt;/1</code> through <code>/&lt;send-id&gt;/8</code>. <code>SC_ARTIST_ID</code> and <code>SC_SIGNAL</code> extend the metadata. <code>/rev</code> reports directory changes and serves as a heartbeat.</li></ul>
+<ul><li><b>Encrypted Signal Cult Link (SCL2)</b> runs over a length-framed TCP binary protocol using Windows CNG (<code>bcrypt.dll</code>): ephemeral ECDH P-256 + PBKDF2-HMAC-SHA256 room key + AES-256-GCM with per-direction keys and monotonic 64-bit sequence nonces. Unauthenticated HTTP/WebSocket probes are dropped with zero bytes sent.</li>
+<li><b>Authenticated discovery (SCLD)</b> uses interface-scoped UDP multicast (<code>239.255.77.77:53549</code>, TTL 1) signed with HMAC-SHA256 using the room key. Only peers on the chosen interface subnet with matching keys are contacted.</li>
+<li><b>Ableton Link Arrangement Sync</b> is opt-in (off by default) for sharing tempo, transport and musical position with Link-enabled apps over unencrypted LAN UDP.</li></ul>
+<h2>Room access and recovery</h2>
+<p>Share a generated key privately. Copy puts it on the clipboard. Clear clipboard history after sharing. DPAPI protects the key at rest, but applications running under your account can retrieve it. Existing version 2 settings migrate automatically. If the file cannot be read, the session stays off. Close Rack and move the file to a private backup before restarting to generate a new key.</p>
+<p>Lock session allows already approved artist IDs to reconnect. Use Approved peers to revoke an ID locally. The lists reset on plugin unload. After 64 blocked IDs, reset both lists before unlocking. IDs travel in patches and anyone with the room key can claim an ID. To remove a person, disconnect and distribute a new key privately to the remaining members.</p>
+<p>Ableton Link works independently of the room key, selected adapter, allowlist and lock. Enable it only on a trusted network. Incoming tempo outside 20–300 BPM stops local playback and switches sync off for this run.</p>
 <h2>Prototype limits</h2>
-<p>Each instance accepts up to eight remote connections. Tests covered three local participants. Tests on two physical computers, a load test with eight peers and end-to-end latency measurements are still pending.</p>
+<p>Each instance subscribes to up to eight peers. Incoming connections are limited to 16 total, four per LAN address and eight on localhost. Tests covered three local participants. Tests on two physical computers, a load test with eight peers and end-to-end latency measurements are still pending.</p>
 <p>CV and pitch updates are at least 8 ms apart, with no interpolation. The plugin counts triggers and gate edges. Their original spacing can change. If the heartbeat stops, disconnect detection takes about one second. The plugin does not stream audio or video.</p>
-<p>The server opens a dynamic port on all IPv4 interfaces. Connections are unencrypted and unauthenticated. IDs identify routing targets. There are no separate private rooms on the same LAN.</p>
+<p>The server binds an ephemeral TCP port strictly to the selected interface (<code>127.0.0.1</code> by default, or one private RFC1918/link-local IPv4 adapter; <code>0.0.0.0</code> and public IPs are rejected). Separate Session keys isolate rooms on the same LAN, and <b>Lock session</b> freezes membership to approved peers.</p>
 <h2>About this manual</h2>
 <p>The screenshots come from the local Rack test host. You can copy this single file and open it offline. The panel tour illustrates the controls without operating your running Rack instance. Press Ctrl+P to print all chapters.</p>
 <details><summary>Font license · Oxanium</summary><pre>@@ofl@@</pre></details>
@@ -331,12 +335,12 @@ panelOptions($('#tour'),view,key=>{
  picture();
 });
 const points=[
- ['session',130,9,66,25,'Connect to the LAN','In Rack, click LAN OFF to join the local group. LAN ON opens the disconnect action. The button shows whether networking is enabled locally. The counters below show active connections.'],
+ ['session',130,9,66,25,'Connect and lock session','In Rack, click LOC OFF or LAN OFF to start the encrypted session. When active (LOC ON, LAN ON or LOCKED), clicking opens Lock session and Disconnect actions. Configure the Session key and Network interface in the context menu.'],
  ['session',7,47,196,69,'Tempo and position','The display shows BPM, phrase, bar and beat. Each of the 16 segments represents one quarter note. Click the display to edit your artist name.'],
  ['session',7,123,106,76,'RUN and RST','Both buttons affect the shared performance. The jacks on the left accept triggers. When joining mid-performance, wait for PLAY after connecting.'],
  ['session',7,199,106,56,'Change tempo','Tap the left button to lower the shared tempo by one BPM or the right button to raise it by one BPM.'],
  ['session',7,255,106,58,'Choose a launch grid','Select BEAT, BAR or PHRASE before joining. The image shows BAR. Local playback starts on a bar boundary.'],
- ['session',7,313,106,38,'Check participants','LINK counts other Link peers. RX counts connections to remote OSCQuery sources. Choose Disconnected above to see how the counters change.'],
+ ['session',7,313,106,38,'Check participants','LINK shows OFF by default (or counts Ableton Link peers when opt-in LAN sync is enabled). RX counts authenticated, encrypted remote artist connections.'],
  ['session',119,123,84,228,'Local outputs','The top three jacks pulse on each beat, bar and phrase. Below them are the RUN gate, reset and phase ramp. The green cable carries PHASE to the first SEND input.'],
  ['send',300,9,76,25,'Name a bank','This SEND is called Rhythm. Choose short names the other artists will recognize. Click the display to edit the name.'],
  ['send',217,47,166,38,'Send a voltage','Row one shows the local phase ramp in volts. The reading follows the input. Click the row to edit its name or signal type.'],
@@ -354,7 +358,7 @@ const buttons=points.map(([mod,x,y,w,h,title],i)=>{
  b.onclick=()=>select(i);$('.rack').append(b);return b;
 });
 const changes={
- 5:['The other artist left','LINK and RX both dropped from 1 to 0. LAN ON means your local instance is still listening. PLAY and the moving beat strip show that the local clock is still running.'],
+ 5:['The other artist left','RX dropped from 1 to 0. LINK remains OFF. LOC ON means your local instance is still listening. PLAY and the moving beat strip show that the local clock is still running.'],
  12:['Three routes went offline','Filter envelope, Arpeggio and Velocity still point to Keys / Chords. OFFLINE means the source is missing. MUTE on Arpeggio is a separate local setting that was already active before Keys left.'],
  10:['The voltage fell to zero','Follow the green cable from receive output 3 to send input 5. Velocity supplied 6.30 V before Keys left. The input now reads 0 V, even though the cable is still connected.']
 };

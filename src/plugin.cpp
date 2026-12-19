@@ -1,10 +1,24 @@
 #include <rack.hpp>
 #include "engine.hpp"
+#include <cstdio>
+#include "settings.hpp"
 using namespace rack;
 namespace {
 ::Engine bridge;
 Plugin* instance = nullptr;
 std::atomic<int> accent{4};
+
+std::string securityConfigPath() {
+    return asset::user("SignalCultLink-security.json");
+}
+
+bool settingsError = false;
+void saveLocalSecurity() {
+    settingsError = !saveSecuritySettings(bridge, securityConfigPath());
+    if (settingsError)
+        WARN("Signal Cult Link could not save local security settings");
+}
+
 struct FaceModule : Module {
     std::array<float, 4> slots{};
     FaceModule() {
@@ -131,7 +145,6 @@ struct Send : FaceModule {
         }
     }
     void process(const ProcessArgs&) override {
-
         for (int i = 0; i < lanes; i++) {
             float v = inputs[i].getVoltage();
             bool rise = edge[i].process(v, 0.1f, 1.f);
@@ -143,7 +156,7 @@ struct Send : FaceModule {
                 if ((bank->events[i] % 2) != edge[i].isHigh())
                     ++bank->events[i];
             } else
-                bank->volts[i] = v;
+                bank->volts[i] = clampVoltage(v);
         }
     }
 };
@@ -228,8 +241,14 @@ struct Receive : FaceModule {
                 gap[i] = 0;
                 pulse[i].reset();
             }
-            float value = bank.volts[k];
+            float value = clampVoltage(bank.volts[k]);
             if (type == Trigger || type == Gate) {
+                // Prevent runaway backlog queues from rapid bursts.
+                unsigned pending = count - cursor[i];
+                if (type == Trigger && pending > 4)
+                    cursor[i] = count - 4;
+                else if (type == Gate && pending > 2)
+                    cursor[i] = count - ((pending % 2) ? 1u : 2u);
                 if (gap[i] > 0)
                     --gap[i];
                 else if (cursor[i] != count) {
@@ -246,20 +265,33 @@ struct Receive : FaceModule {
 };
 struct Rename : ui::TextField {
     std::function<void(std::string)> apply;
+    size_t minLen = 1, maxLen = 48;
+    ~Rename() override {
+        if (password)
+            crypto::secureZero(text.data(), text.size());
+    }
     void onSelectKey(const SelectKeyEvent& e) override {
         if (e.action == GLFW_PRESS && (e.key == GLFW_KEY_ENTER || e.key == GLFW_KEY_KP_ENTER)) {
-            if (!text.empty() && text.size() <= 48)
+            if (text.size() >= minLen && text.size() <= maxLen) {
                 apply(text);
+                if (auto* overlay = getAncestorOfType<ui::MenuOverlay>())
+                    overlay->requestDelete();
+            }
             e.consume(this);
             return;
         }
         TextField::onSelectKey(e);
     }
 };
-void editName(Menu* menu, std::string title, std::string value, std::function<void(std::string)> apply) {
+void editName(Menu* menu, std::string title, std::string value, std::function<void(std::string)> apply,
+              size_t minLen = 1, size_t maxLen = 48, std::string placeholder = "", bool password = false) {
     menu->addChild(createMenuLabel(title + " + Enter"));
     auto* field = new Rename;
     field->box.size.x = 230;
+    field->minLen = minLen;
+    field->maxLen = maxLen;
+    field->placeholder = placeholder;
+    field->password = password;
     field->apply = apply;
     field->setText(value);
     menu->addChild(field);
@@ -309,6 +341,9 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
 #include "plate.hpp"
 void init(Plugin* p) {
     instance = p;
+    settingsError = !loadSecuritySettings(bridge, securityConfigPath());
+    if (settingsError)
+        WARN("Signal Cult Link could not load local security settings. Session disabled.");
     p->addModel(createModel<Session, Panel<Session>>("Session"));
     p->addModel(createModel<Send, Panel<Send>>("Send"));
     p->addModel(createModel<Receive, Panel<Receive>>("Receive"));

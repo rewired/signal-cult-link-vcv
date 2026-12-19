@@ -24,6 +24,8 @@ int main(int argc,char** argv) {
         auto m=model->createModule();
         if(std::string(slug)=="Session") {
             auto identity=m->dataToJson();
+            for(auto field: {"sessionKey","protectedKey","abletonLink","bindAddress"})
+                if(json_object_get(identity,field)) return 12;
             delete m; m=model->createModule();
             m->dataFromJson(identity);
             auto copy=m->dataToJson();

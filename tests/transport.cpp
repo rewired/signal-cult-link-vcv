@@ -23,6 +23,9 @@ int main() {
     if(edges.reset) return 7;
     std::cout<<"32 clocks, 8 bars, 2 phrases, reset edges OK"<<std::endl;
     Engine a,b;
+    auto key = crypto::generateRoomKey();
+    a.setSessionKey(key); b.setSessionKey(key);
+    a.abletonLinkEnabled = true; b.abletonLinkEnabled = true;
     auto expect=[&](const char* title,auto check) {
         auto end=std::chrono::steady_clock::now()+7s;
         while(std::chrono::steady_clock::now()<end) {

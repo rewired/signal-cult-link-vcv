@@ -9,8 +9,9 @@
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
 version with the Rack ABI major (2.0.0.2).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
-and reopen Rack. Use only a trusted, isolated LAN. Testing so far covers
-multiple local processes on one computer.
+and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
+authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you
+explicitly choose a private LAN interface.
 
 ## Live panels
 
@@ -18,12 +19,7 @@ multiple local processes on one computer.
 
 [Light theme](docs/light.png) · [Disconnected source](docs/offline.png)
 
-- [SESSION](https://rewired.github.io/signal-cult-link-vcv/#session) (14 HP) — Click LAN OFF to connect. LAN ON opens a disconnect
-  action. Click the display to rename the artist. The sixteen segments track
-  the current beat, grouped into four bars. LINK counts other Link peers.
-  RX counts inbound OSCQuery subscriptions to remote artists. Choose Link
-  accent from the SESSION context menu to set all three panels. The six colors
-  follow the Rack theme and the selection is saved with SESSION.
+- [SESSION](https://rewired.github.io/signal-cult-link-vcv/#session) (14 HP) — Click `LOC OFF` / `LAN OFF` to connect. When active, the header shows `LOC ON`, `LAN ON` or `LOCKED` and opens quick lock and disconnect actions. Click the display to rename the artist. The sixteen segments track the current beat, grouped into four bars. `LINK` shows `OFF` by default until Ableton Link LAN sync is enabled, or counts other Link peers when enabled. `RX` counts authenticated, encrypted remote artist connections. Choose Link accent from the SESSION context menu to set all three panels.
 - [SEND](https://rewired.github.io/signal-cult-link-vcv/#send) (12 HP) — Click the header display to name the bank. Click a row to
   edit its name or signal type. Connected inputs display volts, gate state
   or trigger activity. A short flash holds a trigger visible for 120 ms.
@@ -36,62 +32,59 @@ multiple local processes on one computer.
 
 ## Try it
 
-Use one SESSION in each Rack instance on a trusted, isolated LAN. Right-click
-SESSION, enter an artist name and press Enter. Choose Connect LAN on each
-instance. The panel shows Link peers and the number of inbound OSCQuery
-connections. The SESSION menu lists the available remote SEND modules.
+Use one SESSION in each Rack instance. On first run, Signal Cult Link generates
+a 100-bit random Session Key and saves it with Windows user-scoped DPAPI in `%LOCALAPPDATA%/Rack2/SignalCultLink-security.json`
+(never inside `.vcv` patches). By default it binds only to `127.0.0.1` so local
+Rack instances connect securely without opening any LAN port.
 
-1. Add as many SEND modules as needed. Right-click each to name it, for
-   example Drums or Bass. Open a channel submenu to name the input and select
-   CV, TRIG, GATE or V/OCT. Press Enter to apply names (48 UTF-8 bytes maximum).
-2. On another instance, right-click RECEIVE. Choose All eight outputs, then
-   an artist and SEND to map inputs 1–8 to the corresponding outputs.
-3. For an individual output select artist, SEND and channel. Each output
-   may use a different artist or share a source with another output.
-   Disconnect clears a selection. Offline assignments remain in the patch
-   and return to zero until the selected artist and SEND reappear.
-4. Save each patch. Network connections require Connect LAN after reopening.
-   Use Disconnect LAN before removing SESSION.
+To jam across a private LAN:
+
+1. Right-click **SESSION → Network interface** and choose your private LAN adapter (RFC1918 / link-local only; `0.0.0.0` and public IPs are rejected).
+2. Right-click **SESSION → Session key → Copy session key** on one machine, and **Paste session key** (or enter a shared 8–128 byte passphrase) on the other participants.
+3. Click **LOC OFF / LAN OFF** (or **Connect encrypted session**) on each instance. Once your participants have joined, optionally enable **Lock session** to reject any new peers even if they know the key.
+4. Add up to 32 **SEND** banks per artist. Right-click each to name it (e.g. Drums or Bass) and configure channels as `CV`, `TRIG`, `GATE` or `V/OCT`.
+5. On another instance, right-click **RECEIVE** (or click `ALL 8` / any row) to assign an artist, SEND bank and channel.
+6. Save each patch. Network connections always start disconnected after reopening, and session keys or network settings are never written into `.vcv` patch files.
+
+### Key handling and trust
+
+Use the generated key and share it privately. Copy puts plaintext on the Windows clipboard. Clear clipboard history after use. DPAPI binds the stored key to your Windows user profile. Programs running as that user can still read it. The interface and Link preference remain readable. The first launch migrates the earlier version 2 settings file in place. If recovery fails, the plugin stays disconnected and preserves the file. Close Rack, keep a private copy of that file, then move it out of the profile before restarting to create a fresh key.
+
+All room members share one secret. Artist IDs are saved in patches and do not establish personal identity. Lock and Revoke apply only to artist IDs on this instance. Lists survive reconnects until reset or plugin unload. At 64 blocked IDs the session stays locked until you reset the lists. To remove someone from a room, disconnect everyone, generate a fresh key and share it only with remaining participants. Ableton Link is independent of the key, lock, peer filter and selected adapter.
 
 ### Identity and migration
 
-Each SESSION and SEND stores a random identifier. RECEIVE saves artist ID,
+Each SESSION and SEND stores a random CSPRNG identifier (`BCryptGenRandom`). RECEIVE saves artist ID,
 SEND ID and channel index, along with names for offline display. Renaming or
 reordering sources leaves routes intact. Duplicating a SEND in one patch
 creates a fresh ID. Deleting a SEND and creating a new one with the same name
 requires reassignment. Short ID fragments in menus distinguish repeated names.
 
-When using one patch as a template on multiple computers, choose New artist ID
-for copied patch on the offline SESSION of each copy and save it before
+When using one patch as a template on multiple computers, choose **New artist ID
+for copied patch** on the offline SESSION of each copy and save it before
 connecting. A second connection claiming the same identity is ignored.
 
-This changes the original single-source prototype. Old numeric RECEIVE
-selections have no artist or SEND identity and load unassigned. Reassign
-them in the menu and save. Update all participants together.
+## Security model and network limits
 
-## Network limits
+- **End-to-end encryption & mutual authentication (`SCL2`)**: All SEND/RECEIVE traffic runs over a dedicated length-framed TCP binary protocol using Windows CNG (`bcrypt.dll`, zero external runtime DLLs). Each connection performs an ephemeral **ECDH P-256** key exchange authenticated with a **PBKDF2-HMAC-SHA256** (100,000 iterations) room key derived from the Session Key, followed by **AES-256-GCM** encrypted frames with per-direction keys, monotonic 64-bit sequence nonces, and associated data binding.
+- **Dedicated binary transport**: Unencrypted HTTP, OSCQuery and WebSocket endpoints have been removed. Unauthenticated probes and browser CSWSH attempts fail `ClientHello` MAC verification on the first 133 bytes and are disconnected with zero bytes returned.
+- **Authenticated, interface-scoped discovery (`SCLD`)**: Discovery beacons (`239.255.77.77:53549`, TTL 1) are bound strictly to the chosen interface (`127.0.0.1` by default, or one selected private IPv4 adapter) and signed with HMAC-SHA256 using the room key. Unauthenticated or cross-subnet beacons are silently dropped without sending replies.
+- **Session locking & peer revocation**: Enabling **Lock session** freezes membership to currently approved artists (allowing existing peers to reconnect while rejecting all new peers, even with the key). Individual peers can be revoked and disconnected immediately from **SESSION → Approved peers**.
+- **Secrets never enter `.vcv` patches**: The Session Key, chosen bind interface, and Ableton Link toggle live strictly in `%LOCALAPPDATA%/Rack2/SignalCultLink-security.json`. SESSION patch data contains the artist identity and appearance. Connecting requires a local action.
+- **Optional IPv4 allowlist**: Setting `SIGNAL_CULT_LINK_PEERS` (comma-separated exact IPv4 addresses) adds an extra IP filter on top of subnet scoping and cryptographic authentication.
+- **DoS & hardware safety bounds**:
+  - CV and V/OCT voltages are clamped to `±12 V` (non-finite values zeroed) on send, receive, and DSP output.
+  - Trigger/gate catch-up queues are capped so rapid bursts cannot cause runaway firing.
+  - Names and labels are UTF-8 validated with ASCII/C1 control characters and Unicode BiDi overrides stripped.
+  - Inbound connections are capped (16 total, 4 per LAN IP / 8 on loopback) with automatic temporary penalties after repeated failed handshakes.
+  - Per-artist discovery is capped at 32 SEND banks, 512 discovered sources total, and 1,024 including saved offline routes.
 
-To limit OSCQuery connections, set the Windows environment variable `SIGNAL_CULT_LINK_PEERS` before launching Rack. Enter exact IPv4 addresses separated by commas without spaces, for example `192.168.1.20,192.168.1.21`. Include your own LAN address for multiple instances on one computer. Apply the filter on every participant. With the variable unset, OSCQuery accepts all reachable peers when LAN is on. The filter covers incoming directory requests and subscriptions and outgoing subscriptions. It does not authenticate peers, encrypt traffic or restrict Ableton Link or mDNS. Use a trusted, isolated network.
+## Session transport and Ableton Link
 
-Each remote directory may contain up to 64 SEND banks and 256 KiB. The process remembers up to 512 discovered identities, with additional space for restoring saved routes up to 1,024 total. Existing routes retain their addresses. New identities above the limit are ignored until Rack restarts. If Rack logs a restore limit warning, restart and reopen the original before saving.
-
-## Session transport
-
-Connect LAN on each instance. Use the SESSION peer count to check Ableton Link.
-CONNECTED reports the separate OSC channel subscriptions. The internal version
-is 0.0.2. Network access is opt-in and playback is never saved as running.
-
-- RUN or a rising edge on its TRIG input starts everyone at 1.1.1 on the
-  chosen grid. Press again to cancel ARMED or stop PLAY. Stop is immediate.
-  The three-position switch selects BEAT, BAR (default) or PHRASE.
-- Joining an existing performance waits locally for the chosen boundary.
-  The existing performers continue. The display counts phrase, bar within
-  phrase and beat within bar from one. The meter is 4/4 with four bars per phrase.
-- RST or its TRIG input during playback returns all participants to 1.1.1
-  on the next beat with at least 50 ms lead time. A stopped reset pulses RST
-  without starting playback. An armed start already targets 1.1.1.
-- BPM + and BPM - change the shared tempo by one BPM per tap (20 to 300).
-  A standalone session initializes at 120 BPM. Joining adopts Link tempo.
+- **Ableton Link LAN sync is OFF by default** (`LINK OFF` on SESSION) because the Ableton Link protocol itself uses unencrypted UDP multicast on the LAN. Your local clock, BPM, launch grid, RUN and RST still work locally without Ableton Link traffic. SCLD discovery still runs on the selected interface.
+- To synchronize tempo and playback with Ableton Live or other Link-enabled peers on a trusted private LAN, explicitly enable **SESSION → Ableton Link LAN sync (Unencrypted UDP)**. An incoming tempo outside 20–300 BPM stops the local transport and disables sync for this run. Check the source before enabling sync again.
+- RUN or a rising edge on its TRIG input starts playback at 1.1.1 on the chosen grid (`BEAT`, `BAR` or `PHRASE`). Press again to cancel `ARMED` or stop `PLAY`. Stop is immediate.
+- RST or its TRIG input during playback returns to 1.1.1 on the next beat with at least 50 ms lead time. A stopped reset pulses RST without starting playback.
 
 | Output | Behaviour |
 | --- | --- |
@@ -102,61 +95,14 @@ is 0.0.2. Network access is opt-in and playback is never saved as running.
 | RST | Pulse on launch, local entry and reset |
 | PHASE | Beat ramp from 0 to just below 10 V, zero when inactive |
 
-Pulses last 1 ms. The downbeat and reset share a DSP frame. Arrangement Sync
-in the pinned Ableton Link dependency carries the shared position. A running
-peer reannounces that position after discovery so late arrivals can join.
-Tempo and position derive from Link. No OSC clock packets are required.
-
-## Network and limitations
-
-The prototype binds HTTP and WebSocket to all IPv4 interfaces on an ephemeral
-port. There is no authentication or encryption. Any reachable client can read
-the signals. Discovery uses mDNS PTR queries and SRV responses for
-_oscjson._tcp.local. The client uses the source address of the response.
-Up to eight simultaneous remote endpoints are accepted per instance. Link tempo and playback can also
-interact with other Link-enabled applications on the network.
-
-OSCQuery root and HOST_INFO are available over HTTP. LISTEN and IGNORE
-use WebSocket text messages. The client subscribes to all eight slots of every SEND from each peer.
-OSC paths /<send-id>/1 through /<send-id>/8 are scoped to the artist identified by SC_ARTIST_ID at the root. DESCRIPTION
-holds the name. The SC_SIGNAL metadata extension distinguishes CV and V/OCT
-(both OSC float volts), TRIG (OSC impulse I) and GATE (OSC integer 0 or 1).
-The read-only /rev integer is a directory revision and heartbeat. A change
-causes a fresh HTTP query over the existing session. No custom packet framing
-is used. Persistent IDs identify routing targets but do not authenticate them.
-
-CV and pitch are sampled at intervals of at least 8 ms without interpolation.
-Event counters preserve trigger counts and alternating gate edges, not original
-timing. Receive regenerates 1 ms triggers and 0/10 V gates. When the connection
-is lost, outputs go to zero after disconnect detection (heartbeat timeout 1 s).
-Events while offline are discarded. A gate still high on reconnect is restored.
-The Link worker polls position
-at approximately 1 ms intervals. No sample-accurate scheduling is claimed.
-
 ## Build and verification
 
-In MSYS2 MinGW64 with Rack SDK 2.6.6 and RACK_DIR configured, run
-git submodule update --init --recursive and make -j3. Run make dist to package the plugin and offline manual. The test tools also
-use MinGW Jansson and an installed Rack Free 2.6.6.
+In MSYS2 MinGW64 with Rack SDK 2.6.6 and `RACK_DIR` configured, run
+`git submodule update --init --recursive` and `make -j4`. Run `make dist` to package the plugin and offline manual. The test tools also use MinGW Jansson and an installed Rack Free 2.6.6.
 
-- Run `make registry` to test SEND identity restoration, bounded source storage and peer filtering without opening any sockets. Use clang-format 19.1.7 for the code in src.
-- tests/panels.cpp exercises the Rack window with a second local engine,
-  patched ports, a long name, mute isolation and both panel themes. It writes
-  screenshots to the isolated test profile. Run it on an idle Link network.
-- tests/load.cpp loads the DLL and processes each model in an isolated profile.
-- Run make probes, then run each probe separately in an idle Link network.
-- build/pair.exe checks channel exchange and reconnection.
-- build/multi.exe checks three local artists, multiple SEND modules, repeated
-  names, identity collisions between senders, removal, replacement and rejoin.
-- build/transport.exe checks clock and reset edges, tempo, late entry, shared
-  start/stop, reset and phrase alignment using two local Link instances.
-- tests/process.cpp and tests/process.ps1 run separate processes on one host.
-  Use an otherwise idle Link network. The test exchanges a gate to verify both subscriptions before firing. It does not measure transport accuracy or latency.
+- Run `make registry` to test SEND identity restoration, per-artist and global source limits, and IPv4 peer filtering without opening sockets.
+- Run `make handshake` to verify Windows CNG crypto primitives (ECDH P-256, PBKDF2, AES-256-GCM tamper detection), CSWSH/wrong-key/forged-beacon rejection, voltage clamping, string sanitization, session locking and peer revocation.
+- Run `make settings-test` for DPAPI persistence and migration. Run `make probes` for `pair.exe`, `multi.exe`, `transport.exe` and `process.exe` (run `tests/process.ps1` in an idle Link network).
+- `tests/load.cpp` and `tests/panels.cpp` verify Rack module loading, patch JSON roundtrips (confirming no secrets are stored in patches) and UI rendering.
 
-## Next steps
-
-Verify on separate machines. Add full DNS-SD records, interface selection and timing
-measurements. Profile traffic with more artists and selectively subscribe to routed channels. No audio or video streaming.
-
-GPL-3.0-or-later. Dependencies retain their own licenses in dep/link
-(Ableton Link and Asio), dep/http (cpp-httplib) and dep/mdns (mdns).
+GPL-3.0-or-later. Dependencies retain their own licenses in `dep/link` (Ableton Link and Asio).

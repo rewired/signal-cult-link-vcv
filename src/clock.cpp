@@ -11,7 +11,8 @@ using namespace std::chrono_literals;
 void Engine::clockLoop() {
     ableton::Link link(120.);
     link.enableArrangementSync(true);
-    link.enable(true);
+    bool linkOn = abletonLinkEnabled.load();
+    link.enable(linkOn);
     bool following = false, resetting = false;
     int64_t entry = -1, heldBeat = 0;
     auto stopStamp = link.captureAppSessionState().timeForIsPlaying();
@@ -23,16 +24,38 @@ void Engine::clockLoop() {
     LARGE_INTEGER delay{};
     delay.QuadPart = -10000; // relative 1 ms in 100 ns units
     while (active) {
+        bool wantLink = abletonLinkEnabled.load();
+        if (wantLink != linkOn) {
+            linkOn = wantLink;
+            link.enable(linkOn);
+            if (!linkOn)
+                peers = 0;
+        }
         auto state = link.captureAppSessionState();
         auto now = link.clock().micros();
+        // The timeline drives every DSP edge. Never follow an out-of-range clock.
+        double incoming = state.tempo();
+        if (!std::isfinite(incoming) || incoming < 20. || incoming > 300.) {
+            link.enable(false);
+            abletonLinkEnabled = linkOn = false;
+            peers = 0;
+            state = link.captureAppSessionState();
+            state.setTempo(std::isfinite(incoming) ? std::clamp(incoming, 20., 300.) : 120., now);
+            state.setIsPlaying(false, now);
+            link.commitAppSessionState(state);
+            clear();
+            following = resetting = false;
+            entry = -1;
+            continue;
+        }
         int q = quantum.load();
-        int count = int(link.numPeers());
+        int count = linkOn ? int(link.numPeers()) : 0;
         bool joined = peers.exchange(count) < count;
         // A newly discovered Link peer may have missed the initial play command.
-        if (joined || subscribers > subscribed)
+        if (linkOn && (joined || subscribers > subscribed))
             announceAt = now + 350ms;
         subscribed = subscribers;
-        bool announce = now >= announceAt && state.isPlaying() && count;
+        bool announce = linkOn && now >= announceAt && state.isPlaying() && count;
         if (now >= announceAt)
             announceAt = std::chrono::microseconds::max();
         if (announce) {
@@ -71,7 +94,8 @@ void Engine::clockLoop() {
         }
         if (change || reset || tempo || announce)
             link.commitAppSessionState(state);
-        bpm = state.tempo();
+        double observedTempo = state.tempo();
+        bpm = float(std::isfinite(observedTempo) ? std::clamp(observedTempo, 20.0, 300.0) : 120.0);
         if (!state.isPlaying()) {
             if (position == stopped && state.timeForIsPlaying() != stopStamp)
                 ++stoppedResets;
