@@ -122,4 +122,4 @@ In MSYS2 MinGW64 with Rack SDK 2.6.6 and `RACK_DIR` configured, run
 - Run `make settings-test` for DPAPI persistence and migration. Run `make probes` for `pair.exe`, `multi.exe`, `transport.exe` and `process.exe` (run `tests/process.ps1` in an idle Link network).
 - `tests/load.cpp` and `tests/panels.cpp` verify Rack module loading, patch JSON roundtrips (confirming no secrets are stored in patches) and UI rendering.
 
-GPL-3.0-or-later. Dependencies retain their own licenses in `dep/link` (Ableton Link and Asio).
+[GPL-3.0-or-later](LICENSE). See [third-party notices](NOTICES.md) for Ableton Link, Asio, OpenSSL, Rack artwork and LAN16 dependencies.

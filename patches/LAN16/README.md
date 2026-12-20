@@ -37,3 +37,8 @@ Rack includes Audio 2. The portable patches have no audio device selected. Leave
 **Optional listening.** Select an audio device and slowly raise Listen. RX tone and RX env synthesize lane 1 locally from pitch and gate. The same tone goes to both speakers. Network audio is not used.
 
 **GOTO** with the pointer over the rack — Shift+1 SESSION, Shift+6 Waves, Shift+7 RX, Shift+8 Viz, Shift+9 scopes, Shift+0 RX tone.
+
+## Licensing
+
+The technical patch configurations use GPL-3.0-or-later. See LICENSE and NOTICES.md
+in the archive. To build the public ZIP from the repository root, run `make lan16`.

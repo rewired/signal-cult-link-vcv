@@ -52,6 +52,8 @@ jobs:
           export RACK_DIR="$PWD/Rack-SDK"
           make -j2
           make dist
+          python patches/LAN16/package.py
+          python shared/kit/check_licenses.py dist/*.vcvplugin
           test -s "dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-win-x64.vcvplugin"
           g++ -std=c++17 tests/registry.cpp src/crypto.cpp -lws2_32 -lbcrypt -o build/registry.exe
           ./build/registry.exe
@@ -73,4 +75,4 @@ jobs:
           retention-days: 14
 
   native:
-    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@986d7182d1fe0b98c36222b8752a1c9234d89020
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@33816e2b6ad69634e5c8aa106f3712c9911e90ec

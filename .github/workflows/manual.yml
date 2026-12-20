@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'NOTICE*.md'
+      - 'LICENSE*'
+      - 'licenses/**'
       - 'plugin.json'
       - 'shared'
       - '.github/workflows/manual.yml'

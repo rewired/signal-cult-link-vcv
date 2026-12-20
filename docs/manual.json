@@ -16,6 +16,7 @@
     "hooks.js"
   ],
   "notices": [
+    "NOTICES.md",
     "LICENSE",
     "Oxanium-OFL.txt",
     "Signal-Cult.txt"

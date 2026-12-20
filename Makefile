@@ -19,13 +19,15 @@ else
 LINK_PLATFORM += -DLINK_PLATFORM_LINUX=1
 FLAGS += $(shell pkg-config --cflags libsecret-1)
 LINK_LIBS := $(shell pkg-config --libs libsecret-1) -Wl,--exclude-libs,libcrypto.a -l:libcrypto.a -ldl -latomic -pthread
-OPENSSL_LICENSE := /usr/share/doc/libssl-dev/copyright
+OPENSSL_LICENSE := /usr/share/doc/libssl-dev/copyright /usr/share/common-licenses/Apache-2.0
 endif
 DISTRIBUTABLES += build/OpenSSL-license.txt
 dist: build/OpenSSL-license.txt
-build/OpenSSL-license.txt:
+build/OpenSSL-license.txt: $(OPENSSL_LICENSE) Makefile
 	@mkdir -p build
-	cp $(OPENSSL_LICENSE) $@
+	cat $(OPENSSL_LICENSE) > $@.tmp
+	grep -q "END OF TERMS AND CONDITIONS" $@.tmp
+	mv $@.tmp $@
 endif
 LDFLAGS += $(LINK_LIBS)
 include $(SC_KIT_DIR)/mk/signal-cult.mk
@@ -59,7 +61,7 @@ build/registry.exe: tests/registry.cpp src/crypto.cpp src/crypto.hpp src/discove
 handshake: build/handshake.exe
 	./build/handshake.exe
 
-DISTRIBUTABLES += res LICENSE README.md "Signal Cult Link.html" $(SC_KIT_DIR)/assets/brand/Oxanium-OFL.txt
+DISTRIBUTABLES += res LICENSE NOTICES.md README.md "Signal Cult Link.html" $(SC_KIT_DIR)/assets/brand/Oxanium-OFL.txt
 DISTRIBUTABLES += dep/link/LICENSE.md dep/link/GNU-GPL-v2.0.md
 DISTRIBUTABLES += dep/link/modules/asio-standalone/COPYING dep/link/modules/asio-standalone/LICENSE_1_0.txt
 dist: manual
@@ -74,3 +76,7 @@ test-native: registry settings-test handshake probes
 	./build/pair.exe
 	./build/multi.exe
 	./build/transport.exe
+
+.PHONY: lan16
+lan16: manual
+	python -X utf8 patches/LAN16/package.py

@@ -37,3 +37,8 @@ Audio 2 gehört zu Rack. In den portablen Patches ist kein Audiogerät ausgewäh
 **Optional hören.** Wähle ein Audiogerät und drehe Listen langsam auf. RX tone und RX env erzeugen vor Ort aus Pitch und Gate von Kanal 1 einen Ton für beide Lautsprecher. Über das Netzwerk laufen nur Steuersignale.
 
 **GOTO** mit Mauszeiger über dem Rack — Umschalt+1 SESSION, Umschalt+6 Waves, Umschalt+7 RX, Umschalt+8 Viz, Umschalt+9 Scopes, Umschalt+0 RX tone.
+
+## Lizenz
+
+Die technischen Patch-Konfigurationen stehen unter GPL-3.0-or-later. Die Dateien
+LICENSE und NOTICES.md im Archiv enthalten die Lizenz und die Quellenhinweise.
