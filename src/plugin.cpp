@@ -384,3 +384,10 @@ void init(rack::Plugin* plugin) {
     registerLink(plugin);
 }
 #endif
+
+#ifdef __linux__
+// Rack callback shared by the standalone and combined builds.
+void destroy() {
+    shutdownLinkKeyring();
+}
+#endif

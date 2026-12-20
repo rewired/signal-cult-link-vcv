@@ -10,6 +10,8 @@
 #include <Security/Security.h>
 #else
 #include <dlfcn.h>
+#include <optional>
+#include <mutex>
 #endif
 #endif
 #include <jansson.h>
@@ -103,9 +105,13 @@ struct SecretService {
     SecretService& operator=(const SecretService&) = delete;
 };
 
+std::optional<SecretService> service;
+
 SecretService& keyring() {
-    static SecretService service;
-    return service;
+    static std::mutex mutex;
+    std::lock_guard lock(mutex);
+    if (!service) service.emplace();
+    return *service;
 }
 #endif
 
@@ -203,6 +209,15 @@ static bool writeSettings(Engine& engine, const std::string& path, bool replace)
     return saved;
 #endif
 }
+
+#ifdef __linux__
+// Rack has removed the modules and still holds the plugin open. If libsecret
+// is closed from a static destructor instead, glibc can unload this plugin
+// inside dlclose() after the last video thread-local destructor has run.
+void shutdownLinkKeyring() {
+    service.reset();
+}
+#endif
 
 bool saveSecuritySettings(Engine& engine, const std::string& path) {
     return writeSettings(engine, path, true);
