@@ -365,7 +365,7 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
 #include "plate.hpp"
 void registerLink(Plugin* p) {
 #ifdef SC_COMBINED
-    constexpr const char* plateSlug = "LinkPlate";
+    constexpr const char* plateSlug = "Plate2P";
 #else
     constexpr const char* plateSlug = "Plate";
 #endif

@@ -484,9 +484,9 @@
     },
     {
       "id": "plate",
-      "name": "plate",
-      "title": "plate",
-      "lead": "Separate banks of modules with a colored line. Plate has no ports, network connection or transport controls.",
+      "name": "Plate 2P",
+      "title": "Plate 2P",
+      "lead": "Separate banks of modules with a colored line. Plate 2P has no ports, network connection or transport controls.",
       "image": "plate",
       "w": 30,
       "pinMode": "rail",
