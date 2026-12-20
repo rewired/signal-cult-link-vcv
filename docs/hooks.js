@@ -51,18 +51,17 @@
 
   function ensureTourZones(fig) {
     if (!fig || fig.querySelector('.sc-zone')) return;
-    TOUR_ZONES.forEach(([x, y, w, h], i) => {
+    TOUR_ZONES.forEach(([x, y, w, h]) => {
       const z = document.createElement('span');
       z.className = 'sc-zone';
       z.setAttribute('aria-hidden', 'true');
-      z.innerHTML = '<b>' + (i + 1) + '</b>';
       Object.assign(z.style, {
         left: (x / 570) * 100 + '%',
         top: (y / 380) * 100 + '%',
         width: (w / 570) * 100 + '%',
         height: (h / 380) * 100 + '%',
       });
-      fig.appendChild(z);
+      (fig.querySelector('.panel-area') || fig).appendChild(z);
     });
   }
 
@@ -89,9 +88,9 @@
     banner.innerHTML =
       '<p><strong>Keys left the session.</strong> Your local session stays on and playback continues. Choose <strong>Connected</strong> to see the same rack before the disconnect.</p>' +
       '<div class="sc-changes">' +
-      '<a href="#tour/6" data-focus="5"><b>1</b> session · LINK OFF / RX 1 → <em>RX 0</em></a>' +
-      '<a href="#tour/13" data-focus="12"><b>2</b> receive · Keys/Chords → <em>OFFLINE</em></a>' +
-      '<a href="#tour/11" data-focus="10"><b>3</b> send · POLY 16 → <em>0 V</em></a>' +
+      '<a href="#tour/6" data-focus="5"><b>6</b> session · LINK OFF / RX 1 → <em>RX 0</em></a>' +
+      '<a href="#tour/13" data-focus="12"><b>13</b> receive · Keys/Chords → <em>OFFLINE</em></a>' +
+      '<a href="#tour/11" data-focus="10"><b>11</b> send · POLY 16 → <em>0 V</em></a>' +
       '</div>';
     banner.querySelectorAll('a[data-focus]').forEach(a => {
       a.addEventListener('click', e => {

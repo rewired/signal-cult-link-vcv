@@ -31,7 +31,7 @@ th{color:var(--sc-muted);font-size:12px;text-transform:uppercase;letter-spacing:
   gap:7px;
 }
 .sc-loss a:hover{text-decoration:underline}
-.sc-loss b,.sc-zone b{
+.sc-loss b{
   background:#ffb437;
   color:#161310;
   display:inline-grid;
@@ -54,16 +54,8 @@ th{color:var(--sc-muted);font-size:12px;text-transform:uppercase;letter-spacing:
   border-radius:5px;
   z-index:3;
 }
-.sc-zone b{
-  position:absolute;
-  top:-10px;
-  right:-10px;
-  box-shadow:0 0 0 1.5px #392400;
-}
 .figure.sc-lost:not(.sc-pins-hidden) .sc-zone{display:block}
-.figure.sc-lost .hot:not(:hover) .pin{opacity:0;pointer-events:none}
 .figure.sc-lost .hot:not(.active):not(:hover){border-color:transparent}
-.hot .pin{top:-8px;right:-8px;left:auto;width:19px;height:19px;font-size:10.5px;line-height:17px}
 
 /* Module Connected/Disconnected status line & amber highlight box */
 .sc-status{
@@ -93,7 +85,6 @@ th{color:var(--sc-muted);font-size:12px;text-transform:uppercase;letter-spacing:
 .figure.sc-lost:not(.sc-pins-hidden) .sc-mod-zone{display:block}
 
 @media (max-width:650px){
-  .sc-zone b{width:17px;height:17px;font-size:10px;top:-7px;right:-7px}
   .sc-loss .sc-changes{display:grid;gap:6px}
   .sc-loss a{font-size:12.5px}
 }
