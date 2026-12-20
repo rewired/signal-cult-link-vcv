@@ -80,8 +80,8 @@ jobs:
           retention-days: 14
 
   native:
-    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@eae16115706d5aa4b88b7866052edee7371067ad
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@e408be4460e3fd39a102064018eafc034c6ba1fb
 
   release-packages:
     needs: [plugin, native]
-    uses: rewired/signal-cult-vcv/.github/workflows/verified.yml@eae16115706d5aa4b88b7866052edee7371067ad
+    uses: rewired/signal-cult-vcv/.github/workflows/verified.yml@e408be4460e3fd39a102064018eafc034c6ba1fb
