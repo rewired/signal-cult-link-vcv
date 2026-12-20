@@ -240,7 +240,17 @@ struct BeaconDiscovery {
         sockaddr_in local{};
         local.sin_family = AF_INET;
         local.sin_port = htons(discoveryPort);
+#ifdef _WIN32
         local.sin_addr.s_addr = htonl(bindIp);
+#else
+        // POSIX filters incoming datagrams by destination. Join the group on
+        // the chosen interface below and send on that same interface.
+        local.sin_addr = groupAddr.sin_addr;
+#ifdef IP_MULTICAST_ALL
+        int allInterfaces = 0;
+        if (setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_ALL, &allInterfaces, sizeof(allInterfaces))) return;
+#endif
+#endif
         if (bind(s.s, reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0)
             return;
 

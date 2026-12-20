@@ -525,7 +525,7 @@ bool EcdhP256::generate() {
     Pkey pair(EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", "prime256v1"), EVP_PKEY_free);
     unsigned char point[1 + pubKeySize];
     size_t size = 0;
-    if (!pair || !EVP_PKEY_get_octet_string_param(pair.get(), OSSL_PKEY_PARAM_PUB_KEY, point,
+    if (!pair || !EVP_PKEY_get_octet_string_param(pair.get(), OSSL_PKEY_PARAM_ENCODED_PUBLIC_KEY, point,
                                                    sizeof(point), &size) || size != sizeof(point) || point[0] != 4)
         return false;
     memcpy(publicKey.data(), point + 1, pubKeySize);
