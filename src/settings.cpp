@@ -1,13 +1,24 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <wincrypt.h>
+#else
+#include <unistd.h>
+#include <cstring>
+#ifdef __APPLE__
+#include <Security/Security.h>
+#else
+#include <libsecret/secret.h>
+#endif
+#endif
 #include <jansson.h>
 #include <filesystem>
 #include "settings.hpp"
 #include "engine.hpp"
 
 namespace {
+#ifdef _WIN32
 struct LocalBlob : DATA_BLOB {
     LocalBlob() : DATA_BLOB{} {}
     ~LocalBlob() {
@@ -49,12 +60,77 @@ bool restore(Engine& engine, const char* text) {
     crypto::secureZero(key.data(), key.size());
     return ok;
 }
+#else
+// Store only an opaque, randomly generated keychain reference in the Rack profile.
+#ifdef __APPLE__
+constexpr char service[] = "Signal Cult Link";
+#else
+const SecretSchema schema = {"org.signalcult.Link", SECRET_SCHEMA_NONE,
+                             {{"id", SECRET_SCHEMA_ATTRIBUTE_STRING}, {nullptr, SECRET_SCHEMA_ATTRIBUTE_STRING}}};
+#endif
+
+std::string protect(std::string& key) {
+    auto id = newId();
+    if (!validId(id)) return {};
+#ifdef __APPLE__
+    if (SecKeychainAddGenericPassword(nullptr, sizeof(service)-1, service, id.size(), id.data(),
+                                      key.size(), key.data(), nullptr) != errSecSuccess) return {};
+#else
+    if (!secret_password_store_sync(&schema, SECRET_COLLECTION_DEFAULT, "Signal Cult Link", key.c_str(),
+                                    nullptr, nullptr, "id", id.c_str(), nullptr)) return {};
+#endif
+    return id;
+}
+
+bool restore(Engine& engine, const char* text) {
+    if (!text || !validId(text)) return false;
+#ifdef __APPLE__
+    UInt32 size = 0;
+    void* bytes = nullptr;
+    if (SecKeychainFindGenericPassword(nullptr, sizeof(service)-1, service, strlen(text), text,
+                                        &size, &bytes, nullptr) != errSecSuccess) return false;
+    std::string key(static_cast<char*>(bytes), size);
+    SecKeychainItemFreeContent(nullptr, bytes);
+#else
+    char* value = secret_password_lookup_sync(&schema, nullptr, nullptr, "id", text, nullptr);
+    if (!value) return false;
+    std::string key(value);
+    secret_password_free(value);
+#endif
+    bool ok = engine.setSessionKey(key);
+    crypto::secureZero(key.data(), key.size());
+    return ok;
+}
+
+void discard(const std::string& id) {
+    if (!validId(id)) return;
+#ifdef __APPLE__
+    SecKeychainItemRef item = nullptr;
+    if (SecKeychainFindGenericPassword(nullptr, sizeof(service)-1, service, id.size(), id.data(),
+                                        nullptr, nullptr, &item) == errSecSuccess) {
+        SecKeychainItemDelete(item);
+        CFRelease(item);
+    }
+#else
+    secret_password_clear_sync(&schema, nullptr, nullptr, "id", id.c_str(), nullptr);
+#endif
+}
+#endif
 }
 
 static bool writeSettings(Engine& engine, const std::string& path, bool replace) {
     auto key = engine.sessionKeyCopy();
     if (key.empty())
         return false;
+#ifndef _WIN32
+    std::string previous;
+    if (replace) {
+        auto* current = json_load_file(path.c_str(), JSON_REJECT_DUPLICATES, nullptr);
+        auto* id = json_string_value(json_object_get(current, "protectedKey"));
+        if (id && validId(id)) previous = id;
+        json_decref(current);
+    }
+#endif
     auto encoded = protect(key);
     crypto::secureZero(key.data(), key.size());
     if (encoded.empty())
@@ -63,16 +139,25 @@ static bool writeSettings(Engine& engine, const std::string& path, bool replace)
     auto* doc = json_pack("{s:i,s:s,s:s,s:b}", "version", 3, "protectedKey", encoded.c_str(),
                           "bindAddress", engine.currentBindAddress().c_str(),
                           "abletonLink", int(engine.abletonLinkEnabled.load()));
-    if (!doc)
-        return false;
-    bool wrote = json_dump_file(doc, tmp.c_str(), JSON_INDENT(2)) == 0;
+    bool wrote = doc && json_dump_file(doc, tmp.c_str(), JSON_INDENT(2)) == 0;
     json_decref(doc);
+#ifdef _WIN32
     if (wrote && MoveFileExW(std::filesystem::u8path(tmp).c_str(), std::filesystem::u8path(path).c_str(),
                              (replace ? MOVEFILE_REPLACE_EXISTING : 0) | MOVEFILE_WRITE_THROUGH))
         return true;
+#else
+    // link() publishes the initial settings without replacing another Rack process's file.
+    bool saved = wrote && (replace ? ::rename(tmp.c_str(), path.c_str()) : ::link(tmp.c_str(), path.c_str())) == 0;
+    discard(saved ? previous : encoded);
+    if (saved && replace) return true;
+#endif
     std::error_code ec;
     std::filesystem::remove(std::filesystem::u8path(tmp), ec);
+#ifdef _WIN32
     return false;
+#else
+    return saved;
+#endif
 }
 
 bool saveSecuritySettings(Engine& engine, const std::string& path) {

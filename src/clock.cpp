@@ -1,8 +1,10 @@
+#ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
 #ifdef __MINGW32__
 // Older MinGW headers omit this Windows 10 API.
 extern "C" HRESULT WINAPI SetThreadDescription(HANDLE, PCWSTR);
+#endif
 #endif
 #include <ableton/Link.hpp>
 #include "engine.hpp"
@@ -18,11 +20,13 @@ void Engine::clockLoop() {
     auto stopStamp = link.captureAppSessionState().timeForIsPlaying();
     int subscribed = 0;
     auto announceAt = std::chrono::microseconds::max();
+#ifdef _WIN32
     // A normal Windows Sleep(1) may wait an entire scheduler tick.
     constexpr DWORD highResolution = 0x2;
     HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, highResolution, TIMER_ALL_ACCESS);
     LARGE_INTEGER delay{};
     delay.QuadPart = -10000; // relative 1 ms in 100 ns units
+#endif
     while (active) {
         bool wantLink = abletonLinkEnabled.load();
         if (wantLink != linkOn) {
@@ -125,11 +129,15 @@ void Engine::clockLoop() {
                 position = pos;
             }
         }
+#ifdef _WIN32
         if (timer && SetWaitableTimer(timer, &delay, 0, nullptr, nullptr, FALSE))
             WaitForSingleObject(timer, 10);
         else
+#endif
             std::this_thread::sleep_for(1ms);
     }
+#ifdef _WIN32
     if (timer)
         CloseHandle(timer);
+#endif
 }

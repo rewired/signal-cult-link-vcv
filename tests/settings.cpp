@@ -28,5 +28,5 @@ int main() {
     assert(!loadSecuritySettings(broken, path) && !broken.hasSessionKey());
     assert(!broken.abletonLinkEnabled && broken.isLoopback() && readFile(path) == before);
     std::remove(path.c_str());
-    std::cout << "DPAPI first run, reload, migration and damaged settings passed\n";
+    std::cout << "Protected settings first run, reload, migration and damaged settings passed\n";
 }

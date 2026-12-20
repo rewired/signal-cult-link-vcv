@@ -1,13 +1,10 @@
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <windows.h>
+#include "sockets.hpp"
+#ifdef _WIN32
 #include <iphlpapi.h>
+#else
+#include <ifaddrs.h>
+#include <net/if.h>
+#endif
 
 #include <jansson.h>
 #include "crypto.hpp"
@@ -55,6 +52,7 @@ constexpr int maxFailuresBeforePenalty = 5;
 constexpr uint32_t maxTriggerDeltaPerPacket = 16;
 using signalBatch::recordHeader;
 
+#ifdef _WIN32
 struct WsaGuard {
     bool ok = false;
     WsaGuard() {
@@ -66,11 +64,16 @@ struct WsaGuard {
             WSACleanup();
     }
 };
+#endif
 
 struct SocketHandle {
     SOCKET s = INVALID_SOCKET;
     SocketHandle() = default;
-    explicit SocketHandle(SOCKET sock) : s(sock) {}
+    explicit SocketHandle(SOCKET sock) : s(sock) {
+#ifndef _WIN32
+        if (s >= FD_SETSIZE) close();
+#endif
+    }
     ~SocketHandle() { close(); }
     SocketHandle(const SocketHandle&) = delete;
     SocketHandle& operator=(const SocketHandle&) = delete;
@@ -106,6 +109,7 @@ std::string ipv4ToString(uint32_t hostOrder) {
     return buf;
 }
 
+#ifdef _WIN32
 std::string wideToUtf8(const wchar_t* src) {
     if (!src || !*src)
         return {};
@@ -116,6 +120,7 @@ std::string wideToUtf8(const wchar_t* src) {
     WideCharToMultiByte(CP_UTF8, 0, src, -1, out.data(), needed, nullptr, nullptr);
     return sanitizeName(out, 48);
 }
+#endif
 
 void writeBe16(uint8_t* out, uint16_t v) {
     out[0] = uint8_t((v >> 8) & 0xff);
@@ -193,11 +198,11 @@ bool connectWithTimeout(SOCKET s, const std::string& ip, uint16_t port, int time
     timeval tv{};
     tv.tv_sec = timeoutMs / 1000;
     tv.tv_usec = (timeoutMs % 1000) * 1000;
-    r = select(0, nullptr, &wfds, &efds, &tv);
+    r = select(int(s) + 1, nullptr, &wfds, &efds, &tv);
     if (r <= 0 || FD_ISSET(s, &efds) || !FD_ISSET(s, &wfds))
         return false;
     int soErr = 0;
-    int soLen = sizeof(soErr);
+    SocketLength soLen = sizeof(soErr);
     if (getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&soErr), &soLen) != 0 || soErr != 0)
         return false;
     return true;
@@ -227,6 +232,9 @@ struct BeaconDiscovery {
         if (!s.valid())
             return;
         int yes = 1;
+#ifdef __APPLE__
+        setsockopt(s.s, SOL_SOCKET, SO_REUSEPORT, &yes, sizeof(yes));
+#endif
         setsockopt(s.s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&yes), sizeof(yes));
 
         sockaddr_in local{};
@@ -245,7 +253,11 @@ struct BeaconDiscovery {
 
         in_addr outIf{};
         outIf.s_addr = htonl(bindIp);
+#ifdef _WIN32
         DWORD ttl = 1, loop = 1;
+#else
+        unsigned char ttl = 1, loop = 1;
+#endif
         if (setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_IF, reinterpret_cast<const char*>(&outIf), sizeof(outIf)) ||
             setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_TTL, reinterpret_cast<const char*>(&ttl), sizeof(ttl)) ||
             setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_LOOP, reinterpret_cast<const char*>(&loop), sizeof(loop)))
@@ -292,7 +304,7 @@ struct BeaconDiscovery {
         for (int tries = 0; tries < 64; ++tries) {
             uint8_t buf[128]{};
             sockaddr_in from{};
-            int fromLen = sizeof(from);
+            SocketLength fromLen = sizeof(from);
             int n = recvfrom(sock.s, reinterpret_cast<char*>(buf), int(sizeof(buf)), 0,
                              reinterpret_cast<sockaddr*>(&from), &fromLen);
             if (n <= 0)
@@ -891,6 +903,7 @@ std::vector<NetworkInterface> listAllowedInterfaces() {
     std::vector<NetworkInterface> result;
     result.push_back({"127.0.0.1", "255.0.0.0", "Localhost only", true});
 
+#ifdef _WIN32
     ULONG size = 16384;
     std::vector<uint8_t> buf(size);
     ULONG ret = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST |
@@ -929,6 +942,21 @@ std::vector<NetworkInterface> listAllowedInterfaces() {
             result.push_back({addrStr, ipv4ToString(mask), friendly, false});
         }
     }
+#else
+    ifaddrs* interfaces = nullptr;
+    if (getifaddrs(&interfaces)) return result;
+    std::set<std::string> seen;
+    for (auto* it = interfaces; it; it = it->ifa_next) {
+        if (!it->ifa_addr || !it->ifa_netmask || it->ifa_addr->sa_family != AF_INET ||
+            !(it->ifa_flags & IFF_UP) || (it->ifa_flags & IFF_LOOPBACK)) continue;
+        auto ip = ntohl(reinterpret_cast<sockaddr_in*>(it->ifa_addr)->sin_addr.s_addr);
+        auto mask = ntohl(reinterpret_cast<sockaddr_in*>(it->ifa_netmask)->sin_addr.s_addr);
+        auto addr = ipv4ToString(ip);
+        if (!mask || !isPrivateOrLoopbackIpv4(ip) || isLoopbackIpv4(ip) || !seen.insert(addr).second) continue;
+        result.push_back({addr, ipv4ToString(mask), sanitizeName(it->ifa_name, 48), false});
+    }
+    freeifaddrs(interfaces);
+#endif
     return result;
 }
 
@@ -946,11 +974,13 @@ uint32_t subnetMaskForBindAddress(const std::string& bindAddress) {
 }
 
 void Engine::networkLoop() {
+#ifdef _WIN32
     WsaGuard wsa;
     if (!wsa.ok) {
         active = false;
         return;
     }
+#endif
 
     crypto::SecretBytes<crypto::keySize> psk;
     if (!copyRoomPsk(psk.data())) {
@@ -982,7 +1012,7 @@ void Engine::networkLoop() {
         return;
     }
     sockaddr_in boundSin{};
-    int boundLen = sizeof(boundSin);
+    SocketLength boundLen = sizeof(boundSin);
     if (getsockname(listenSock.s, reinterpret_cast<sockaddr*>(&boundSin), &boundLen) != 0) {
         active = false;
         return;
@@ -1022,12 +1052,12 @@ void Engine::networkLoop() {
         // Accept pending inbound TCP connections with strict scope + admission limits.
         for (int accepts = 0; accepts < 8; ++accepts) {
             sockaddr_in peerSin{};
-            int peerLen = sizeof(peerSin);
+            SocketLength peerLen = sizeof(peerSin);
             SOCKET rawClient = accept(listenSock.s, reinterpret_cast<sockaddr*>(&peerSin), &peerLen);
             if (rawClient == INVALID_SOCKET)
                 break;
             SocketHandle client(rawClient);
-            if (peerSin.sin_family != AF_INET)
+            if (!client.valid() || peerSin.sin_family != AF_INET)
                 continue;
             uint32_t peerIp = ntohl(peerSin.sin_addr.s_addr);
             if (!isAllowedPeerIp(peerIp, bindIp, subnetMask, filter) || !admission.tryAdmit(peerIp))
@@ -1065,7 +1095,7 @@ void Engine::networkLoop() {
         timeval tv{};
         tv.tv_sec = 0;
         tv.tv_usec = 5000;
-        select(0, &rfds, nullptr, nullptr, &tv);
+        select(int(listenSock.s) + 1, &rfds, nullptr, nullptr, &tv);
     }
 
     listenSock.close();

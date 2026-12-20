@@ -1,4 +1,4 @@
-name: Windows Rack plugin
+name: Rack plugin
 
 on:
   push:
@@ -17,9 +17,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          submodules: recursive
+          submodules: true
+      - name: Fetch nested Ableton dependencies
+        run: git submodule update --init --recursive dep/link
       - uses: actions/checkout@v6
         with:
+          submodules: true
           repository: akheron/jansson
           ref: ed5cae4ed0621ef409510f94270c9f8f263736d0 # v2.14.1
           path: build/jansson-src
@@ -62,3 +65,12 @@ jobs:
       - name: Verify transport and signals across two processes
         shell: pwsh
         run: ./tests/process.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rack-win-x64
+          path: dist/*.vcvplugin
+          if-no-files-found: error
+          retention-days: 14
+
+  native:
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@06aa0f71232e9c5aa93ed5c88068de93b72c00ba

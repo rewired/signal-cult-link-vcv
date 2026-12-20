@@ -1,20 +1,20 @@
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <windows.h>
+#include "sockets.hpp"
+#ifdef _WIN32
 #include <bcrypt.h>
+#else
+#include <openssl/evp.h>
+#include <openssl/rand.h>
+#include <openssl/hmac.h>
+#include <openssl/core_names.h>
+#include <memory>
+#endif
 
 #include "crypto.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cstring>
 
-#ifndef BCRYPT_SUCCESS
+#if defined(_WIN32) && !defined(BCRYPT_SUCCESS)
 #define BCRYPT_SUCCESS(Status) (((NTSTATUS)(Status)) >= 0)
 #endif
 
@@ -60,11 +60,11 @@ bool sendAllWithTimeout(SOCKET s, const uint8_t* data, size_t len, int timeoutMs
         fd_set wfds;
         FD_ZERO(&wfds);
         FD_SET(s, &wfds);
-        int r = select(0, nullptr, &wfds, nullptr, &tv);
+        int r = select(int(s) + 1, nullptr, &wfds, nullptr, &tv);
         if (r <= 0)
             return false;
         int chunk = int(std::min<size_t>(len - sent, 65536));
-        int n = send(s, reinterpret_cast<const char*>(data + sent), chunk, 0);
+        int n = send(s, reinterpret_cast<const char*>(data + sent), chunk, sendFlags);
         if (n <= 0) {
             int err = WSAGetLastError();
             if (err == WSAEWOULDBLOCK)
@@ -91,7 +91,7 @@ RecvStatus recvExactWithTimeout(SOCKET s, uint8_t* out, size_t len, int initialT
         fd_set rfds;
         FD_ZERO(&rfds);
         FD_SET(s, &rfds);
-        int r = select(0, &rfds, nullptr, nullptr, &tv);
+        int r = select(int(s) + 1, &rfds, nullptr, nullptr, &tv);
         if (r == 0)
             return got == 0 ? RecvStatus::Timeout : RecvStatus::Closed;
         if (r < 0)
@@ -189,7 +189,11 @@ void buildAad(uint64_t seq, uint32_t plainLen, uint8_t out[12]) {
 bool randomBytes(uint8_t* out, size_t len) {
     if (len == 0)
         return true;
+#ifdef _WIN32
     return BCRYPT_SUCCESS(BCryptGenRandom(nullptr, out, ULONG(len), BCRYPT_USE_SYSTEM_PREFERRED_RNG));
+#else
+    return len <= INT_MAX && RAND_bytes(out, int(len)) == 1;
+#endif
 }
 
 std::string randomHexId() {
@@ -245,12 +249,17 @@ bool constantTimeEqual(const uint8_t* a, const uint8_t* b, size_t len) {
 
 void secureZero(void* ptr, size_t len) {
     if (ptr && len)
+#ifdef _WIN32
         SecureZeroMemory(ptr, len);
+#else
+        OPENSSL_cleanse(ptr, len);
+#endif
 }
 
 bool deriveRoomPsk(const std::string& passphrase, uint8_t outPsk[keySize]) {
     if (!validRoomKey(passphrase))
         return false;
+#ifdef _WIN32
     BCRYPT_ALG_HANDLE alg = nullptr;
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr,
                                                     BCRYPT_ALG_HANDLE_HMAC_FLAG)))
@@ -262,9 +271,15 @@ bool deriveRoomPsk(const std::string& passphrase, uint8_t outPsk[keySize]) {
         pbkdf2Iterations, outPsk, keySize, 0);
     BCryptCloseAlgorithmProvider(alg, 0);
     return BCRYPT_SUCCESS(st);
+#else
+    return PKCS5_PBKDF2_HMAC(passphrase.data(), int(passphrase.size()),
+                             reinterpret_cast<const unsigned char*>(pbkdf2Salt), sizeof(pbkdf2Salt) - 1,
+                             pbkdf2Iterations, EVP_sha256(), keySize, outPsk) == 1;
+#endif
 }
 
 bool sha256(const uint8_t* data, size_t len, uint8_t out[keySize]) {
+#ifdef _WIN32
     BCRYPT_ALG_HANDLE alg = nullptr;
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0)))
         return false;
@@ -276,10 +291,14 @@ bool sha256(const uint8_t* data, size_t len, uint8_t out[keySize]) {
         BCryptDestroyHash(hash);
     BCryptCloseAlgorithmProvider(alg, 0);
     return ok;
+#else
+    return EVP_Digest(data, len, out, nullptr, EVP_sha256(), nullptr) == 1;
+#endif
 }
 
 bool hmacSha256(const uint8_t* key, size_t keyLen, const uint8_t* data, size_t dataLen,
                 uint8_t out[keySize]) {
+#ifdef _WIN32
     BCRYPT_ALG_HANDLE alg = nullptr;
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr,
                                                     BCRYPT_ALG_HANDLE_HMAC_FLAG)))
@@ -293,6 +312,9 @@ bool hmacSha256(const uint8_t* key, size_t keyLen, const uint8_t* data, size_t d
         BCryptDestroyHash(hash);
     BCryptCloseAlgorithmProvider(alg, 0);
     return ok;
+#else
+    return keyLen <= INT_MAX && HMAC(EVP_sha256(), key, int(keyLen), data, dataLen, out, nullptr);
+#endif
 }
 
 bool hkdfSha256(const uint8_t* salt, size_t saltLen, const uint8_t* ikm, size_t ikmLen, const uint8_t* info,
@@ -333,6 +355,7 @@ bool hkdfSha256(const uint8_t* salt, size_t saltLen, const uint8_t* ikm, size_t 
     return true;
 }
 
+#ifdef _WIN32
 EcdhP256::~EcdhP256() {
     if (key)
         BCryptDestroyKey(static_cast<BCRYPT_KEY_HANDLE>(key));
@@ -487,6 +510,92 @@ bool Aes256Gcm::decrypt(const uint8_t nonce[nonceSize], const uint8_t* aad, size
     }
     return true;
 }
+#else
+// OpenSSL 3 uses SEC1 uncompressed points. SCL2 transmits only X and Y.
+using Pkey = std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
+using Pctx = std::unique_ptr<EVP_PKEY_CTX, decltype(&EVP_PKEY_CTX_free)>;
+
+EcdhP256::~EcdhP256() {
+    EVP_PKEY_free(static_cast<EVP_PKEY*>(key));
+}
+
+bool EcdhP256::generate() {
+    EVP_PKEY_free(static_cast<EVP_PKEY*>(key));
+    key = nullptr;
+    Pkey pair(EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", "prime256v1"), EVP_PKEY_free);
+    unsigned char point[1 + pubKeySize];
+    size_t size = 0;
+    if (!pair || !EVP_PKEY_get_octet_string_param(pair.get(), OSSL_PKEY_PARAM_PUB_KEY, point,
+                                                   sizeof(point), &size) || size != sizeof(point) || point[0] != 4)
+        return false;
+    memcpy(publicKey.data(), point + 1, pubKeySize);
+    key = pair.release();
+    return true;
+}
+
+bool EcdhP256::agree(const uint8_t peerPublic[pubKeySize], uint8_t outSecret[keySize]) const {
+    if (!key) return false;
+    unsigned char point[1 + pubKeySize]{4};
+    memcpy(point + 1, peerPublic, pubKeySize);
+    char group[] = "prime256v1";
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, group, 0),
+        OSSL_PARAM_construct_octet_string(OSSL_PKEY_PARAM_PUB_KEY, point, sizeof(point)),
+        OSSL_PARAM_construct_end()
+    };
+    Pctx importer(EVP_PKEY_CTX_new_from_name(nullptr, "EC", nullptr), EVP_PKEY_CTX_free);
+    EVP_PKEY* raw = nullptr;
+    if (!importer || EVP_PKEY_fromdata_init(importer.get()) <= 0 ||
+        EVP_PKEY_fromdata(importer.get(), &raw, EVP_PKEY_PUBLIC_KEY, params) <= 0) return false;
+    Pkey peer(raw, EVP_PKEY_free);
+    Pctx ctx(EVP_PKEY_CTX_new(static_cast<EVP_PKEY*>(key), nullptr), EVP_PKEY_CTX_free);
+    SecretBytes<keySize> shared;
+    size_t size = shared.size();
+    // Match CNG BCRYPT_KDF_HASH with SHA-256.
+    return ctx && EVP_PKEY_derive_init(ctx.get()) > 0 && EVP_PKEY_derive_set_peer(ctx.get(), peer.get()) > 0 &&
+           EVP_PKEY_derive(ctx.get(), shared.data(), &size) > 0 && size == shared.size() &&
+           sha256(shared.data(), size, outSecret);
+}
+
+Aes256Gcm::~Aes256Gcm() {
+    delete static_cast<SecretBytes<keySize>*>(key);
+}
+
+bool Aes256Gcm::init(const uint8_t keyBytes[keySize]) {
+    if (!key) key = new SecretBytes<keySize>();
+    memcpy(static_cast<SecretBytes<keySize>*>(key)->data(), keyBytes, keySize);
+    return true;
+}
+
+static bool gcm(void* key, bool encrypt, const uint8_t* nonce, const uint8_t* aad, size_t aadLen,
+                const uint8_t* input, size_t len, uint8_t* output, uint8_t* tag) {
+    if (!key || !len || len > INT_MAX || aadLen > INT_MAX) return false;
+    std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> ctx(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
+    auto* c = ctx.get();
+    auto* bytes = static_cast<SecretBytes<keySize>*>(key)->data();
+    int n = 0;
+    uint8_t tail[EVP_MAX_BLOCK_LENGTH];
+    return c && EVP_CipherInit_ex(c, EVP_aes_256_gcm(), nullptr, bytes, nonce, encrypt) == 1 &&
+           EVP_CipherUpdate(c, nullptr, &n, aad, int(aadLen)) == 1 &&
+           EVP_CipherUpdate(c, output, &n, input, int(len)) == 1 && n == int(len) &&
+           (encrypt || EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_SET_TAG, tagSize, tag) == 1) &&
+           EVP_CipherFinal_ex(c, tail, &n) == 1 && n == 0 &&
+           (!encrypt || EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_GET_TAG, tagSize, tag) == 1);
+}
+
+bool Aes256Gcm::encrypt(const uint8_t* nonce, const uint8_t* aad, size_t aadLen, const uint8_t* plain,
+                        size_t len, uint8_t* cipher, uint8_t* tag) const {
+    return gcm(key, true, nonce, aad, aadLen, plain, len, cipher, tag);
+}
+
+bool Aes256Gcm::decrypt(const uint8_t* nonce, const uint8_t* aad, size_t aadLen, const uint8_t* cipher,
+                        size_t len, const uint8_t* tag, uint8_t* plain) const {
+    if (gcm(key, false, nonce, aad, aadLen, cipher, len, plain, const_cast<uint8_t*>(tag))) return true;
+    secureZero(plain, len);
+    return false;
+}
+
+#endif
 
 void SecureChannel::reset() {
     ready = false;

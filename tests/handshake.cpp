@@ -1,11 +1,4 @@
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <winsock2.h>
-#include <ws2tcpip.h>
+#include "../src/sockets.hpp"
 
 #include "../src/engine.hpp"
 #include <cassert>
@@ -129,8 +122,10 @@ static void testBoundsAndSanitization() {
 }
 
 static void testNetworkSecurityAndLocking() {
+#ifdef _WIN32
     WSADATA wsa{};
     assert(WSAStartup(MAKEWORD(2, 2), &wsa) == 0);
+#endif
 
     const std::string keyA = crypto::generateRoomKey();
     const std::string keyWrong = crypto::generateRoomKey();
@@ -158,7 +153,11 @@ static void testNetworkSecurityAndLocking() {
             "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: https://evil.example\r\n"
             "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n";
         send(s, httpProbe, int(strlen(httpProbe)), 0);
+#ifdef _WIN32
         DWORD tv = 1500;
+#else
+        timeval tv{1, 500000};
+#endif
         setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&tv), sizeof(tv));
         char reply[64]{};
         int n = recv(s, reply, sizeof(reply), 0);
@@ -203,7 +202,7 @@ static void testNetworkSecurityAndLocking() {
         trapSin.sin_port = 0;
         assert(bind(trap, reinterpret_cast<sockaddr*>(&trapSin), sizeof(trapSin)) == 0);
         assert(listen(trap, 4) == 0);
-        int trapLen = sizeof(trapSin);
+        SocketLength trapLen = sizeof(trapSin);
         getsockname(trap, reinterpret_cast<sockaddr*>(&trapSin), &trapLen);
         uint16_t trapPort = ntohs(trapSin.sin_port);
         u_long nb = 1;
@@ -285,7 +284,9 @@ static void testNetworkSecurityAndLocking() {
     c.stop();
     b.stop();
     a.stop();
+#ifdef _WIN32
     WSACleanup();
+#endif
     std::cout << "Encrypted handshake, CSWSH/rogue/beacon rejection, clamping, lock & revoke OK\n";
 }
 
