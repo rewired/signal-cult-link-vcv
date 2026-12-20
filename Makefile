@@ -42,10 +42,9 @@ SC_AR := $(SC_PREFIX)ar
 SC_RANLIB := $(SC_PREFIX)ranlib
 dep: $(CRYPTO_LIB)
 build/src/crypto.cpp.o build/registry.exe: | $(CRYPTO_LIB)
-DISTRIBUTABLES += build/OpenSSL-license.txt
-dist: build/OpenSSL-license.txt
-build/OpenSSL-license.txt: $(CRYPTO_LIB)
-	@mkdir -p build
+DISTRIBUTABLES += OpenSSL-license.txt
+dist: OpenSSL-license.txt
+OpenSSL-license.txt: $(CRYPTO_LIB)
 	grep -q "END OF TERMS AND CONDITIONS" $(OPENSSL_DIR)/LICENSE.txt
 	cp $(OPENSSL_DIR)/LICENSE.txt $@
 endif
