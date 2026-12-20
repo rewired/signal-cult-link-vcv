@@ -27,7 +27,7 @@ jobs:
           submodules: true
           repository: akheron/jansson
           ref: ed5cae4ed0621ef409510f94270c9f8f263736d0 # v2.14.1
-          path: build/jansson-src
+          path: ci-deps/jansson-src
           persist-credentials: false
       - uses: msys2/setup-msys2@v2
         with:
@@ -41,9 +41,9 @@ jobs:
       - name: Build static Jansson for standalone tests
         shell: pwsh
         run: |
-          cmake -S build/jansson-src -B build/jansson -G Ninja -DCMAKE_C_COMPILER=gcc "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DJANSSON_WITHOUT_TESTS=ON -DJANSSON_BUILD_DOCS=OFF -DJANSSON_BUILD_SHARED_LIBS=OFF
+          cmake -S ci-deps/jansson-src -B ci-deps/jansson -G Ninja -DCMAKE_C_COMPILER=gcc "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DJANSSON_WITHOUT_TESTS=ON -DJANSSON_BUILD_DOCS=OFF -DJANSSON_BUILD_SHARED_LIBS=OFF
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build build/jansson --target jansson
+          cmake --build ci-deps/jansson --target jansson
       - name: Verify Rack SDK, compile and test
         shell: msys2 {0}
         run: |
@@ -52,6 +52,9 @@ jobs:
           echo '12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c  sdk.zip' | sha256sum -c -
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
+          make clean
+          make cleandep
+          make dep
           make -j2
           make dist
           python patches/LAN16/package.py
@@ -59,7 +62,7 @@ jobs:
           test -s "dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-win-x64.vcvplugin"
           g++ -std=c++17 tests/registry.cpp src/crypto.cpp -lws2_32 -lbcrypt -o build/registry.exe
           ./build/registry.exe
-          export TEST_JANSSON="$PWD/build/jansson/lib/libjansson.a"
+          export TEST_JANSSON="$PWD/ci-deps/jansson/lib/libjansson.a"
           make settings-test handshake
           make probes
           ./build/poly.exe
@@ -77,8 +80,8 @@ jobs:
           retention-days: 14
 
   native:
-    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@9b1d5784591cdb6b4786613bd5959ce8df1399fc
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@eae16115706d5aa4b88b7866052edee7371067ad
 
   release-packages:
     needs: [plugin, native]
-    uses: rewired/signal-cult-vcv/.github/workflows/verified.yml@9b1d5784591cdb6b4786613bd5959ce8df1399fc
+    uses: rewired/signal-cult-vcv/.github/workflows/verified.yml@eae16115706d5aa4b88b7866052edee7371067ad

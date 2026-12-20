@@ -7,7 +7,7 @@ import zipfile
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-version = json.loads((root / "plugin.json").read_text("utf8"))["internalVersion"]
+version = json.loads((root / "plugin.json").read_text("utf8"))["version"]
 out = root / "build" / f"SignalCultLink-{version}-LAN16.zip"
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:

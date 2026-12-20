@@ -9,7 +9,7 @@
 #ifdef __APPLE__
 #include <Security/Security.h>
 #else
-#include <libsecret/secret.h>
+#include <dlfcn.h>
 #endif
 #endif
 #include <jansson.h>
@@ -65,8 +65,48 @@ bool restore(Engine& engine, const char* text) {
 #ifdef __APPLE__
 constexpr char service[] = "Signal Cult Link";
 #else
-const SecretSchema schema = {"org.signalcult.Link", SECRET_SCHEMA_NONE,
-                             {{"id", SECRET_SCHEMA_ATTRIBUTE_STRING}, {nullptr, SECRET_SCHEMA_ATTRIBUTE_STRING}}};
+// The VCV Linux cross sysroot has no GNOME headers. Resolve the public
+// libsecret-1 ABI lazily. Missing services must never enable plaintext storage.
+struct SecretService {
+    struct Schema;
+    struct Cancellable;
+    struct Error;
+    using New = Schema* (*)(const char*, unsigned, ...);
+    using Unref = void (*)(Schema*);
+    using Store = int (*)(const Schema*, const char*, const char*, const char*, Cancellable*, Error**, ...);
+    using Lookup = char* (*)(const Schema*, Cancellable*, Error**, ...);
+    using Clear = int (*)(const Schema*, Cancellable*, Error**, ...);
+    using Free = void (*)(char*);
+
+    void* library = dlopen("libsecret-1.so.0", RTLD_NOW | RTLD_LOCAL);
+    template<class T> T symbol(const char* name) const {
+        return library ? reinterpret_cast<T>(dlsym(library, name)) : nullptr;
+    }
+    New create = symbol<New>("secret_schema_new");
+    Unref unref = symbol<Unref>("secret_schema_unref");
+    Store store = symbol<Store>("secret_password_store_sync");
+    Lookup lookup = symbol<Lookup>("secret_password_lookup_sync");
+    Clear clear = symbol<Clear>("secret_password_clear_sync");
+    Free freePassword = symbol<Free>("secret_password_free");
+    Schema* schema = nullptr;
+
+    SecretService() {
+        // SECRET_SCHEMA_NONE and SECRET_SCHEMA_ATTRIBUTE_STRING are both zero.
+        if (create && unref && store && lookup && clear && freePassword)
+            schema = create("org.signalcult.Link", 0, "id", 0, nullptr);
+    }
+    ~SecretService() {
+        if (schema) unref(schema);
+        if (library) dlclose(library);
+    }
+    SecretService(const SecretService&) = delete;
+    SecretService& operator=(const SecretService&) = delete;
+};
+
+SecretService& keyring() {
+    static SecretService service;
+    return service;
+}
 #endif
 
 std::string protect(std::string& key) {
@@ -76,8 +116,9 @@ std::string protect(std::string& key) {
     if (SecKeychainAddGenericPassword(nullptr, sizeof(service)-1, service, id.size(), id.data(),
                                       key.size(), key.data(), nullptr) != errSecSuccess) return {};
 #else
-    if (!secret_password_store_sync(&schema, SECRET_COLLECTION_DEFAULT, "Signal Cult Link", key.c_str(),
-                                    nullptr, nullptr, "id", id.c_str(), nullptr)) return {};
+    auto& api = keyring();
+    if (!api.schema || !api.store(api.schema, "default", "Signal Cult Link", key.c_str(),
+                                  nullptr, nullptr, "id", id.c_str(), nullptr)) return {};
 #endif
     return id;
 }
@@ -92,10 +133,12 @@ bool restore(Engine& engine, const char* text) {
     std::string key(static_cast<char*>(bytes), size);
     SecKeychainItemFreeContent(nullptr, bytes);
 #else
-    char* value = secret_password_lookup_sync(&schema, nullptr, nullptr, "id", text, nullptr);
+    auto& api = keyring();
+    if (!api.schema) return false;
+    char* value = api.lookup(api.schema, nullptr, nullptr, "id", text, nullptr);
     if (!value) return false;
     std::string key(value);
-    secret_password_free(value);
+    api.freePassword(value);
 #endif
     bool ok = engine.setSessionKey(key);
     crypto::secureZero(key.data(), key.size());
@@ -112,7 +155,8 @@ void discard(const std::string& id) {
         CFRelease(item);
     }
 #else
-    secret_password_clear_sync(&schema, nullptr, nullptr, "id", id.c_str(), nullptr);
+    auto& api = keyring();
+    if (api.schema) api.clear(api.schema, nullptr, nullptr, "id", id.c_str(), nullptr);
 #endif
 }
 #endif

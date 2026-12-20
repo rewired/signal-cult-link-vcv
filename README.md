@@ -1,6 +1,6 @@
-# Signal Cult Link · 0.0.6
+# Signal Cult Link · 2.1.0
 
-**Windows preview** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+**Rack 2** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
 [Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) · [English instructions](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
@@ -14,8 +14,7 @@ Upgrade both computers together. The polyphonic signal format and SCLD v3 discov
 
 **[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
-Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.6).
+The current source targets Rack 2.6.6. The preview links above refer to the earlier public release. For the 2.1.0 candidate use the matching CI artifact.
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
 authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you
@@ -115,6 +114,8 @@ connecting. A second connection claiming the same identity is ignored.
 
 In MSYS2 MinGW64 with Rack SDK 2.6.6 and `RACK_DIR` configured, run
 `git submodule update --init --recursive` and `make -j4`. Run `make dist` to package the plugin and offline manual. The test tools also use MinGW Jansson and an installed Rack Free 2.6.6.
+
+On Linux and macOS, make dep downloads and verifies OpenSSL 3.5.10 and builds static libcrypto for the target. It requires curl, Perl, shasum, tar and a C++20 toolchain. Python 3 builds the manual. Linux loads libsecret-1.so.0 at runtime. If the desktop keyring is unavailable, protected settings cannot be saved or restored. The build never cleans dep/link, which contains the pinned Ableton Link and Asio sources.
 
 - Run `make registry` to test SEND identity restoration, per-artist and global source limits, and IPv4 peer filtering without opening sockets.
 - Run `make handshake` to verify Windows CNG crypto primitives (ECDH P-256, PBKDF2, AES-256-GCM tamper detection), CSWSH/wrong-key/forged-beacon rejection, voltage clamping, string sanitization, session locking and peer revocation.

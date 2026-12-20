@@ -1,3 +1,11 @@
+# Signal Cult Link releases
+
+## 2.1.0 · VCV Library candidate
+
+The Rack manifest, package and manual now share one version. Routine updates increment the final number, starting with 2.1.1 and 2.1.2. A larger version change requires an explicit milestone. Existing module IDs and patch connections stay unchanged.
+
+The dependency clean step preserves the Ableton Link and Asio sources. The plugin includes the applicable OpenSSL terms on Linux and macOS.
+
 ### Signal Cult Link 0.0.6 · Windows preview
 
 The manual keeps the active explanation beside the panel on desktop and below it on phones. The tour updates its control names when the other artist disconnects. Existing patches, keys and routes still work.
