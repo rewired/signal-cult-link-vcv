@@ -257,7 +257,7 @@
           60.0,
           180.0,
           "RST — Return to beat one",
-          "Tap RST or trigger the adjacent input. During playback all participants return to 1.1.1 on the next beat with at least 50 ms of lead time. While stopped, RST emits a pulse and leaves RUN low."
+          "Tap RST or send a rising edge at 1 V. For both RST and RUN, release the button and return the input to 0.1 V or less to rearm. During playback all participants return to 1.1.1 on the next beat with at least 50 ms of lead time. While stopped, RST emits a pulse and leaves RUN low."
         ],
         [
           60.0,
@@ -352,25 +352,25 @@
           110.5,
           66.0,
           "CV — Send a changing voltage",
-          "Click the first row to edit its name or type. Choose CV for a ramp, envelope or LFO. Positive and negative voltages pass through. A mono reading is in volts. POLY 16 means sixteen CV values share this cable. Updates are at least 8 ms apart, so use TRIG for short pulses."
+          "Click the first row to edit its name or type. Choose CV for a ramp, envelope or LFO. Each voice is limited to −12 to +12 V. A mono reading is in volts. POLY 16 means sixteen CV values share this cable. Updates are at least 8 ms apart, so use TRIG for short pulses."
         ],
         [
           81.0,
           104.0,
           "TRIG — Capture a hit",
-          "Choose TRIG for a kick or clock event. A rising edge counts once. The receiver generates a 10 V pulse lasting 1 ms. The activity light holds for about 120 ms so short hits remain visible."
+          "Choose TRIG for a kick or clock event. Rise to 1 V to count a hit and return to 0.1 V or less to rearm. The receiver regenerates each hit as a 1 ms, 10 V pulse. It keeps at most four pending hits per voice. The activity light holds for about 120 ms so short hits remain visible."
         ],
         [
           90.0,
           142.0,
           "GATE — Hold a state",
-          "Use GATE when the release matters. Patch a fill gate here to keep a visual layer active until the fill ends. The readout switches between HIGH and LOW. The receiver outputs 10 V or 0 V."
+          "Use GATE when the release matters. Patch a fill gate here to keep a visual layer active until the fill ends. The readout switches between HIGH and LOW. A rise to 1 V sets the received gate to 10 V. A fall to 0.1 V or less returns it to 0 V."
         ],
         [
           81.0,
           180.0,
           "V/OCT — Share a pitch",
-          "Send a single pitch or a chord with up to 16 voices. Route its gates separately in matching order. Choose V/OCT so the receiver can identify the signal. Values are sent without smoothing or scale quantization. One volt represents one octave."
+          "Send a single pitch or a chord with up to 16 voices. Route its gates separately in matching order. Choose V/OCT so the receiver can identify the signal. Voltages are limited to ±12 V and sent without smoothing or scale quantization. One volt represents one octave."
         ],
         [
           90.0,
@@ -398,7 +398,7 @@
         ]
       ],
       "tryIt": "Connect session PHASE to input 1 and CLK to input 2. Choose CV and TRIG respectively. Start playback. The first reading should rise and reset while the second row flashes on each beat.",
-      "body": "<p>Click the top-right display to name the bank. Click beside an input to edit the channel name and type. Press Enter to apply names. The limit is 48 UTF-8 bytes. Long labels wrap to two lines. Hover to read the full name.</p>\n<table><thead><tr><th>Type</th><th>Input</th><th>Received signal</th></tr></thead><tbody>\n<tr><td><span class=\"wire\" style=\"background:#00b56e\"></span>CV</td><td>Envelope, LFO, velocity</td><td>Voltage including negative values</td></tr>\n<tr><td><span class=\"wire\" style=\"background:#3695ef\"></span>TRIG</td><td>Rising edge such as a kick hit</td><td>A new 1 ms pulse at 10 V per event</td></tr>\n<tr><td><span class=\"wire\" style=\"background:#3695ef\"></span>GATE</td><td>Rising and falling edges such as the start and end of a fill</td><td>0 or 10 V for the duration of the state</td></tr>\n<tr><td><span class=\"wire\" style=\"background:#ffb437\"></span>V/OCT</td><td>Pitch in volts per octave</td><td>Unsmoothed voltage without quantization</td></tr></tbody></table>\n<p>The default types repeat from input 5. Use GATE to hold a state or TRIG for a single hit. Each input follows the width of its cable. Set one type for all its voices. <a href=\"#poly\">Try sixteen independent CV values</a>.</p>\n<h2>During a performance</h2>\n<p>An empty input shows <code>--</code>. Mono CV and pitch show the voltage. A mono GATE reads HIGH or LOW. A polyphonic input shows POLY and its voice count. The dot responds to activity on any voice. A TRIG flash lasts about 120 ms so you can see short hits. The output pulse still lasts 1 ms.</p>\n<p>Renaming a bank preserves existing connections. Agree on type changes with the other artists first. Each change affects everyone receiving that channel.</p>"
+      "body": "<p>Click the top-right display to name the bank. Click beside an input to edit the channel name and type. Press Enter to apply names. The limit is 48 UTF-8 bytes. Long labels wrap to two lines. Hover to read the full name.</p>\n<table><thead><tr><th>Type</th><th>Input</th><th>Received signal</th></tr></thead><tbody>\n<tr><td><span class=\"wire\" style=\"background:#00b56e\"></span>CV</td><td>Envelope, LFO, velocity</td><td>Voltage including negative values</td></tr>\n<tr><td><span class=\"wire\" style=\"background:#3695ef\"></span>TRIG</td><td>Rising edge such as a kick hit</td><td>A new 1 ms pulse at 10 V per event</td></tr>\n<tr><td><span class=\"wire\" style=\"background:#3695ef\"></span>GATE</td><td>Rising and falling edges such as the start and end of a fill</td><td>0 or 10 V for the duration of the state</td></tr>\n<tr><td><span class=\"wire\" style=\"background:#ffb437\"></span>V/OCT</td><td>Pitch in volts per octave</td><td>Voltage limited to ±12 V, without smoothing or quantization</td></tr></tbody></table>\n<p>The default types repeat from input 5. Use GATE to hold a state or TRIG for a single hit. Each input follows the width of its cable. Set one type for all its voices. <a href=\"#poly\">Try sixteen independent CV values</a>.</p>\n<h2>During a performance</h2>\n<p>An empty input shows <code>--</code>. Mono CV and pitch show the voltage. A mono GATE reads HIGH or LOW. A polyphonic input shows POLY and its voice count. The dot responds to activity on any voice. A TRIG flash lasts about 120 ms so you can see short hits. The output pulse still lasts 1 ms.</p>\n<p>Renaming a bank preserves existing connections. Agree on type changes with the other artists first. Each change affects everyone receiving that channel.</p>"
     },
     {
       "id": "receive",
@@ -453,7 +453,7 @@
           152.5,
           218.0,
           "Output jacks — Use the received signal",
-          "Each right jack automatically follows its source from 1 to 16 voices. CV and pitch carry voltages. Gates use 0 or 10 V. Triggers last 1 ms at 10 V. Check the selected signal type before patching a new destination."
+          "Each right jack automatically follows its source from 1 to 16 voices. CV and pitch are limited to ±12 V. An offline route or an unplugged source gives one channel at 0 V. Gates use 0 or 10 V. Triggers last 1 ms at 10 V. Check the selected signal type before patching a new destination."
         ],
         [
           56.5,
