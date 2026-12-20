@@ -1,3 +1,9 @@
+### Signal Cult Link 0.0.5 · Windows preview
+
+Session, Send, Receive and Plate now use the shared Signal Cult design. The manual shows new panel captures in both themes, including disconnected states. The LAN16 pair uses the same signal format as 0.0.4. No key or route migration is required.
+
+[Download LAN16](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip) and extract the archive before opening Signal Cult Link.html. See the [LAN guide](https://rewired.github.io/signal-cult-link-vcv/#lan) for setup.
+
 ### Signal Cult Link 0.0.4 · Polyphonic Windows preview
 
 Every SEND input and RECEIVE output now carries up to 16 independent voices. All eight inputs can carry CV at once, for 128 modulation values per bank. Each jack has one signal type. CV and V/OCT preserve voice order and voltage, limited to ±12 V per voice. TRIG and GATE track individual edges. Voice counts follow the cable automatically.

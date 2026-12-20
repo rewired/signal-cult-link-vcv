@@ -1,10 +1,10 @@
 # LAN16 · Two-way test for Rack 2.6.6 on Windows x64
 
-[Download LAN16 · Both patches and instructions (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip)
+[Download LAN16 · Both patches and instructions (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip)
 
 ## Install on both computers
 
-[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Link 0.0.4 Preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.4)
+[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Link 0.0.5 Preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.5)
 
 - [VCV Free](https://library.vcvrack.com/Fundamental) — [LFO](https://library.vcvrack.com/Fundamental/LFO), [Gates](https://library.vcvrack.com/Fundamental/Gates), [VCA](https://library.vcvrack.com/Fundamental/VCA-1), [Viz](https://library.vcvrack.com/Fundamental/Viz), [Split](https://library.vcvrack.com/Fundamental/Split), [Scope](https://library.vcvrack.com/Fundamental/Scope), [VCO](https://library.vcvrack.com/Fundamental/VCO), [ADSR](https://library.vcvrack.com/Fundamental/ADSR)
 - [Bogaudio POLYCON16](https://library.vcvrack.com/Bogaudio/Bogaudio-PolyCon) · [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey)

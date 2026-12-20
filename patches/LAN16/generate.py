@@ -9,7 +9,7 @@ key = json.loads((here / "signal cult.vcvm").read_bytes())
 red, yellow, green, blue = key["data"]["cableColors"][:4]
 time, sound = "#ffe593", "#ffba97"
 versions = {"Core":"2.6.6", "Fundamental":"2.6.4", "Bogaudio":"2.6.47",
-            "SignalCultLink":"2.0.0.4", "Stoermelder-P1":"2.7.0"}
+            "SignalCultLink":"2.0.0.5", "Stoermelder-P1":"2.7.0"}
 
 def identity(role, kind):
     return uuid5(NAMESPACE_URL, f"https://rewired.github.io/signal-cult-link-vcv/lan16/{role}/{kind}").hex

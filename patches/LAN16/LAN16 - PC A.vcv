@@ -46,7 +46,7 @@
       "id": 2,
       "plugin": "SignalCultLink",
       "model": "Session",
-      "version": "2.0.0.4",
+      "version": "2.0.0.5",
       "pos": [
         4,
         0
@@ -270,7 +270,7 @@
       "id": 9,
       "plugin": "SignalCultLink",
       "model": "Send",
-      "version": "2.0.0.4",
+      "version": "2.0.0.5",
       "pos": [
         49,
         0
@@ -319,7 +319,7 @@
       "id": 10,
       "plugin": "SignalCultLink",
       "model": "Receive",
-      "version": "2.0.0.4",
+      "version": "2.0.0.5",
       "pos": [
         61,
         0
