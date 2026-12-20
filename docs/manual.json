@@ -1,6 +1,7 @@
 {
   "outsideMarkers": true,
   "product": "link",
+  "releasesUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6",
   "title": "Signal Cult Link · Visual manual",
   "description": "Share up to 16 independent CV signals per cable, polyphonic pitch, gates, triggers and Ableton Link transport across VCV Rack 2 sessions.",
   "brandTitle": "link",
