@@ -1,10 +1,12 @@
 # LAN16 · Test in beide Richtungen mit Rack 2.6.6 für Windows x64
 
-[LAN16 herunterladen · Beide Patches und Anleitung (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip)
+[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Installiere dieselbe SignalCultRack-Version auf beiden Rechnern.
+
+
 
 ## Auf beiden Rechnern installieren
 
-[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Link 0.0.6 Preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6)
+
 
 - [VCV Free](https://library.vcvrack.com/Fundamental) — [LFO](https://library.vcvrack.com/Fundamental/LFO), [Gates](https://library.vcvrack.com/Fundamental/Gates), [VCA](https://library.vcvrack.com/Fundamental/VCA-1), [Viz](https://library.vcvrack.com/Fundamental/Viz), [Split](https://library.vcvrack.com/Fundamental/Split), [Scope](https://library.vcvrack.com/Fundamental/Scope), [VCO](https://library.vcvrack.com/Fundamental/VCO), [ADSR](https://library.vcvrack.com/Fundamental/ADSR)
 - [Bogaudio POLYCON16](https://library.vcvrack.com/Bogaudio/Bogaudio-PolyCon) · [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey)

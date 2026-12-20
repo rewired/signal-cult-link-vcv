@@ -9,7 +9,7 @@ key = json.loads((here / "signal cult.vcvm").read_bytes())
 red, yellow, green, blue = key["data"]["cableColors"][:4]
 time, sound = "#ffe593", "#ffba97"
 versions = {"Core":"2.6.6", "Fundamental":"2.6.4", "Bogaudio":"2.6.47",
-            "SignalCultLink":"2.0.0.5", "Stoermelder-P1":"2.7.0"}
+            "SignalCultRack":json.loads((here.parents[1] / 'plugin.json').read_text('utf8'))['version'], "Stoermelder-P1":"2.7.0"}
 
 def identity(role, kind):
     return uuid5(NAMESPACE_URL, f"https://rewired.github.io/signal-cult-link-vcv/lan16/{role}/{kind}").hex
@@ -40,7 +40,7 @@ def build(role, personal):
                            inputModuleId=dst, inputId=port, color=color))
 
     add(2,"Session",14,f"PC {role}  RUN / RST",[0,0,0,0,0],
-        dict(artistId=identity(role,"artist"),artist=f"PC {role}",accent="blue"),"SignalCultLink")
+        dict(artistId=identity(role,"artist"),artist=f"PC {role}",accent="blue"),"SignalCultRack")
     # 16 semitones, in opposite directions. The same vector sets the LFO rates.
     direction = 1 if role=="A" else -1
     add(3,"Bogaudio-PolyCon",8,"Pitch "+role,[16]+[direction*(i-8)/120 for i in range(16)],
@@ -57,10 +57,10 @@ def build(role, personal):
     channels = [dict(name=n,type=t) for n,t in zip(
         ["Waves","Pitch","Gates","Triggers","Spare 5","Spare 6","Spare 7","Spare 8"],[0,3,2,1,0,0,0,0])]
     add(9,"Send",12,f"TX {role} to {peer}",data=dict(id=identity(role,"bank"),
-        name=f"From {role}",channels=channels),plugin="SignalCultLink")
+        name=f"From {role}",channels=channels),plugin="SignalCultRack")
     routes = [dict(ch,artistId=identity(peer,"artist"),sendId=identity(peer,"bank"),
                    channel=i,artist=f"PC {peer}",send=f"From {peer}") for i,ch in enumerate(channels[:4])]
-    add(10,"Receive",12,f"RX from {peer}",data=dict(routes=routes+[None]*4,muteMask=0),plugin="SignalCultLink")
+    add(10,"Receive",12,f"RX from {peer}",data=dict(routes=routes+[None]*4,muteMask=0),plugin="SignalCultRack")
     add(11,"Gates",5,"Flash",[-3.321928])
     wire(10,3,11,1,blue)
     for i,(src,label,color) in enumerate([(6,"R CV",green),(3,"R V",yellow),(7,"R G",blue),(8,"R T",blue)]):

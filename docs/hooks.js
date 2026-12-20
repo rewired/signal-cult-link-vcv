@@ -1,7 +1,7 @@
 /* Link manual hooks: legacy #lan-de/#poly-de fragments + Disconnected warning overlays & status bars */
 (function () {
   function syncLegacyLangHash() {
-    if (location.hash === '#lan-de' || location.hash === '#poly-de') {
+    if (['#start-de', '#lan-de', '#poly-de'].includes(location.hash)) {
       const st = window.SCManual.getState();
       st.lang = 'de';
       history.replaceState(null, '', location.hash.replace(/-de$/, ''));
@@ -9,6 +9,30 @@
   }
   syncLegacyLangHash();
   window.addEventListener('hashchange', syncLegacyLangHash, true);
+
+  // Rack coordinates in src/panels.inc, measured from the top left.
+  const steps = {
+    artist: ['session', 210, 7, 47, 196, 69],
+    bank: ['send', 180, 88, 8, 78, 27],
+    rows: ['send', 180, 49, 48, 124, 74],
+    connect: ['session', 210, 131, 9, 62, 26],
+    route: ['receive', 180, 116, 8, 50, 27],
+  };
+  window.SCManual.registerPageHook('start', ({ state }) => {
+    document.querySelectorAll('[data-link-zone]').forEach(box => {
+      const [panel, width, x, y, w, h] = steps[box.dataset.linkZone];
+      box.style.aspectRatio = width + ' / 128';
+      const image = new Image();
+      image.alt = panel.toUpperCase();
+      image.src = state.assets[panel + '-dark'];
+      const outline = document.createElement('span');
+      Object.assign(outline.style, {
+        left: x / width * 100 + '%', top: y / 128 * 100 + '%',
+        width: w / width * 100 + '%', height: h / 128 * 100 + '%',
+      });
+      box.replaceChildren(image, outline);
+    });
+  });
 
   const TOUR_ZONES = [
     [8, 314, 103, 36],

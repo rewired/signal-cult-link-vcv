@@ -2,6 +2,7 @@
 #include <sc/ui.hpp>
 #include "engine.hpp"
 #include <cstdio>
+#include <mutex>
 #include "settings.hpp"
 using namespace rack;
 namespace {
@@ -43,6 +44,12 @@ struct Session : FaceModule {
     Edges edges;
     std::atomic<unsigned> resetCount{0};
     Session() {
+        static std::once_flag loadOnce;
+        std::call_once(loadOnce, [] {
+            settingsError = !loadSecuritySettings(bridge, securityConfigPath());
+            if (settingsError)
+                WARN("Signal Cult Link could not load local security settings. Session disabled.");
+        });
         auto id = newId();
         bridge.identify(id, "Artist " + id.substr(0, 4));
         config(PARAMS, 2, OUTPUTS, 0);
@@ -356,13 +363,24 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
 #include "panels.inc"
 } // namespace
 #include "plate.hpp"
-void init(Plugin* p) {
+void registerLink(Plugin* p) {
+#ifdef SC_COMBINED
+    constexpr const char* plateSlug = "LinkPlate";
+#else
+    constexpr const char* plateSlug = "Plate";
+#endif
     instance = p;
-    settingsError = !loadSecuritySettings(bridge, securityConfigPath());
-    if (settingsError)
-        WARN("Signal Cult Link could not load local security settings. Session disabled.");
     p->addModel(createModel<Session, Panel<Session>>("Session"));
     p->addModel(createModel<Send, Panel<Send>>("Send"));
     p->addModel(createModel<Receive, Panel<Receive>>("Receive"));
-    p->addModel(createModel<plates::Plate, plates::Panel>("Plate"));
+    p->addModel(createModel<linkPlates::Plate, linkPlates::Panel>(plateSlug));
 }
+
+#ifndef SC_COMBINED
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+void init(rack::Plugin* plugin) {
+    registerLink(plugin);
+}
+#endif

@@ -2,7 +2,7 @@
 #include <sc/plate.hpp>
 
 namespace {
-namespace plates {
+namespace linkPlates {
 
 using Plate = sc::PlateModule;
 
@@ -13,6 +13,10 @@ struct Panel : sc::ui::PlateWidget {
     static sc::ui::PlateConfig makeConfig() {
         sc::ui::PlateConfig cfg;
         cfg.plugin = instance;
+#ifdef SC_COMBINED
+        cfg.lightSvg = "res/LinkPlate.svg";
+        cfg.darkSvg = "res/LinkPlate-dark.svg";
+#endif
         cfg.product = sc::ProductId::Link;
         cfg.hp = 2;
         cfg.showVerticalTitle = false;
@@ -22,5 +26,5 @@ struct Panel : sc::ui::PlateWidget {
     }
 };
 
-} // namespace plates
+} // namespace linkPlates
 } // namespace

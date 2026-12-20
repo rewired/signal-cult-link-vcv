@@ -10,11 +10,13 @@ Upgrade both computers together. The polyphonic signal format and SCLD v3 discov
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-link-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization. Link uses OpenSSL 3 for SCL2 on macOS and Linux. Session keys use macOS Keychain or the Linux Secret Service. Linux requires libsecret-1 and an unlocked desktop keyring. The Rack profile stores a reference to the key. Copying that file alone does not transfer the key.
+**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This repository maintains the Link source and manual. Standalone builds are for development only.
 
-**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 
-The current source targets Rack 2.6.6. The preview links above refer to the earlier public release. For the 2.1.0 candidate use the matching CI artifact.
+**[Signal Cult](https://rewired.github.io/signal-cult-vcv/)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+
+The combined build targets Rack 2.6.6. Use the LAN16 pair from this revision on both computers.
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
 authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you
