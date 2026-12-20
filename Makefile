@@ -8,6 +8,16 @@ include $(RACK_DIR)/arch.mk
 ifdef ARCH_WIN
 LINK_PLATFORM := -DLINK_PLATFORM_WINDOWS=1
 FLAGS += -D_WIN32_WINNT=0x0A00
+# Ableton Link uses mixed-case Windows SDK names. MinGW on Linux stores
+# these headers in lowercase. Keep the forwarding headers local to clock.cpp.
+ifeq ($(shell uname -s),Linux)
+WIN_HEADERS := $(DEP_LOCAL)/win-headers
+build/src/clock.cpp.o: FLAGS += -I$(WIN_HEADERS)
+build/src/clock.cpp.o: | $(WIN_HEADERS)/WS2tcpip.h $(WIN_HEADERS)/WinSock2.h $(WIN_HEADERS)/Windows.h
+$(WIN_HEADERS)/%.h:
+	@mkdir -p $(@D)
+	@printf '#include_next <%s>\n' "$$(echo '$(@F)' | tr A-Z a-z)" > $@
+endif
 LINK_LIBS := -lws2_32 -liphlpapi -lcrypt32 -lbcrypt -lavrt
 else
 LINK_PLATFORM := -DLINK_PLATFORM_UNIX=1
