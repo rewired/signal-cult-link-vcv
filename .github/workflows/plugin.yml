@@ -3,11 +3,13 @@ name: Rack plugin
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   plugin:
@@ -75,4 +77,8 @@ jobs:
           retention-days: 14
 
   native:
-    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@33816e2b6ad69634e5c8aa106f3712c9911e90ec
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@9b1d5784591cdb6b4786613bd5959ce8df1399fc
+
+  release-packages:
+    needs: [plugin, native]
+    uses: rewired/signal-cult-vcv/.github/workflows/verified.yml@9b1d5784591cdb6b4786613bd5959ce8df1399fc
