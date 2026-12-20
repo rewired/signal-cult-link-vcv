@@ -122,6 +122,18 @@
     const offline = state.variant === 'offline';
 
     if (page.id === 'tour') {
+      // Match the list and accessible marker names to the selected connection state.
+      for (const [index, [title]] of Object.entries(TOUR_OFFLINE_DETAILS)) {
+        const item = document.querySelector('.tour .list .item[data-index="' + index + '"]');
+        if (!item) continue;
+        item.dataset.connectedName ??= item.lastChild.textContent;
+        const name = offline ? title : item.dataset.connectedName;
+        item.lastChild.textContent = name;
+        document.querySelectorAll('.marks .pin[data-index="' + index + '"]').forEach(pin => {
+          pin.title = name;
+          pin.setAttribute('aria-label', (Number(index) + 1) + ' · ' + name);
+        });
+      }
       const banner = ensureTourBanner();
       if (banner) banner.hidden = !offline;
       document.querySelectorAll('.figure').forEach(fig => {

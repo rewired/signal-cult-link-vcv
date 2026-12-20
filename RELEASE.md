@@ -1,3 +1,9 @@
+### Signal Cult Link 0.0.6 · Windows preview
+
+The manual keeps the active explanation beside the panel on desktop and below it on phones. The tour updates its control names when the other artist disconnects. Existing patches, keys and routes still work.
+
+[Download LAN16](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) and extract the archive before opening Signal Cult Link.html.
+
 ### Signal Cult Link 0.0.5 · Windows preview
 
 Session, Send, Receive and Plate now use the shared Signal Cult design. The manual shows new panel captures in both themes, including disconnected states. The LAN16 pair uses the same signal format as 0.0.4. No key or route migration is required.

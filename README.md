@@ -1,8 +1,8 @@
-# Signal Cult Link · 0.0.5
+# Signal Cult Link · 0.0.6
 
 **Windows preview** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
-[Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip) · [English instructions](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+[Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) · [English instructions](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
 Extract the archive and open the matching PC A or PC B patch on each computer. The saved routes carry 16 channels each of CV, V/OCT, gates and triggers in both directions. Select a private adapter on each computer and share the key privately.
 
@@ -10,10 +10,10 @@ Upgrade both computers together. The polyphonic signal format and SCLD v3 discov
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.5)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
+**[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal
-version with the Rack ABI major (2.0.0.5).
+version with the Rack ABI major (2.0.0.6).
 Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
 and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
 authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you
