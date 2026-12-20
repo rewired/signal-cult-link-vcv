@@ -26,8 +26,8 @@ int main() {
     auto key = crypto::generateRoomKey();
     a.setSessionKey(key); b.setSessionKey(key);
     a.abletonLinkEnabled = true; b.abletonLinkEnabled = true;
-    auto expect=[&](const char* title,auto check) {
-        auto end=std::chrono::steady_clock::now()+7s;
+    auto expect=[&](const char* title,auto check,std::chrono::seconds timeout=7s) {
+        auto end=std::chrono::steady_clock::now()+timeout;
         while(std::chrono::steady_clock::now()<end) {
             if(check()) {
                 std::cout<<title<<" OK "<<a.position<<" "<<b.position<<std::endl;
@@ -68,8 +68,9 @@ int main() {
     expect("Reset while stopped",[&]{return a.stoppedResets>ra && b.stoppedResets>rb;});
     a.quantum=16; a.toggle=true;
     expect("Armed",[&]{return a.position==-2 && b.position==-2;});
-    expect("Phrase start",[&]{return a.position>=0 && b.position>=0 && aligned();});
-    expect("Phrase boundary",[&]{return a.position>=16000000 && b.position>=16000000 && aligned();});
+    // After a rejoin the shared tempo can be 120 BPM. A 16-beat phrase then takes 8 s.
+    expect("Phrase start",[&]{return a.position>=0 && b.position>=0 && aligned();},10s);
+    expect("Phrase boundary",[&]{return a.position>=16000000 && b.position>=16000000 && aligned();},10s);
     if(a.position>16300000 || b.position>16300000) return 9;
     std::cout<<"Transport passed"<<std::endl;
 }
