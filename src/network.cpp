@@ -242,6 +242,21 @@ struct BeaconDiscovery {
         local.sin_port = htons(discoveryPort);
 #ifdef _WIN32
         local.sin_addr.s_addr = htonl(bindIp);
+#elif defined(__APPLE__)
+        // Darwin delivers multicast to a wildcard listener scoped to one interface.
+        ifaddrs* interfaces = nullptr;
+        if (getifaddrs(&interfaces)) return;
+        unsigned index = 0;
+        for (auto* it = interfaces; it; it = it->ifa_next) {
+            if (it->ifa_addr && it->ifa_addr->sa_family == AF_INET &&
+                reinterpret_cast<sockaddr_in*>(it->ifa_addr)->sin_addr.s_addr == htonl(bindIp)) {
+                index = if_nametoindex(it->ifa_name);
+                break;
+            }
+        }
+        freeifaddrs(interfaces);
+        if (!index || setsockopt(s.s, IPPROTO_IP, IP_BOUND_IF, &index, sizeof(index))) return;
+        local.sin_addr.s_addr = htonl(INADDR_ANY);
 #else
         // POSIX filters incoming datagrams by destination. Join the group on
         // the chosen interface below and send on that same interface.

@@ -10,6 +10,8 @@ Upgrade both computers together. The polyphonic signal format and SCLD v3 discov
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
+**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-link-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization. Link uses OpenSSL 3 for SCL2 on macOS and Linux. Session keys use macOS Keychain or the Linux Secret Service. Linux requires libsecret-1 and an unlocked desktop keyring. The Rack profile stores a reference to the key. Copying that file alone does not transfer the key.
+
 **[Download](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 Windows x64 preview for Rack 2.6.6. The manifest prefixes the internal

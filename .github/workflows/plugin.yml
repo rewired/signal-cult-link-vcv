@@ -73,4 +73,4 @@ jobs:
           retention-days: 14
 
   native:
-    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@06aa0f71232e9c5aa93ed5c88068de93b72c00ba
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@3a32cb3536242c6b2d3db0d442e3d4038be63b64
