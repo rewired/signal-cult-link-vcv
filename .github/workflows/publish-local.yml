@@ -1,38 +1,78 @@
-name: Publish locally built Pages site
+name: Publish verified static site
 on:
   workflow_dispatch:
     inputs:
       site_commit:
-        description: Full commit ID of the locally generated site
+        description: Full published-site commit ID from delivery.json
         required: true
         type: string
+      inventory_sha256:
+        description: SHA-256 of the Git tree listing from delivery.json
+        required: true
+        type: string
+      rollback:
+        description: Allow an earlier published-site commit
+        required: true
+        default: false
+        type: boolean
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
+permissions: {}
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  package:
+    if: github.repository == 'rewired/signal-cult-link-vcv' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch and verify the prebuilt public branch
+        shell: bash
+        env:
+          SITE: ${{ inputs.site_commit }}
+          EXPECTED: ${{ inputs.inventory_sha256 }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          set -euo pipefail
+          [[ "$SITE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          git init --bare payload.git
+          git --git-dir=payload.git fetch --no-tags --no-recurse-submodules \
+            https://github.com/rewired/signal-cult-link-vcv.git refs/heads/published-site
+          mkdir _site
+          cd payload.git
+          tip=$(git rev-parse FETCH_HEAD)
+          if [[ "$ROLLBACK" == true ]]; then
+            git merge-base --is-ancestor "$SITE" "$tip"
+          else
+            [[ "$SITE" == "$tip" ]]
+          fi
+          [[ "$(git rev-parse "$SITE^{commit}")" == "$SITE" ]]
+          git ls-tree -rz "$SITE" > ../inventory
+          echo "$EXPECTED  ../inventory" | sha256sum --check
+          while IFS= read -r -d '' entry; do
+            [[ "$entry" == "100644 blob "* ]]
+            name=${entry#*$'\t'}
+            [[ "$name" != .* && "$name" != */.* || "$name" == .nojekyll || "$name" == */.nojekyll ]]
+          done < ../inventory
+          git archive "$SITE" | tar -xf - -C ../_site
+          test -s ../_site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+          include-hidden-files: true
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Fetch prebuilt site
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ inputs.site_commit }}
-          path: _site
-          submodules: true
-          persist-credentials: false
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
