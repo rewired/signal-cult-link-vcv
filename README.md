@@ -1,3 +1,11 @@
+# Signal Cult has moved
+
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Documentation](https://rewired.github.io/signal-cult-rack/link/) · [Source and issues](https://github.com/rewired/signal-cult-rack) · [Current releases](https://github.com/rewired/signal-cult-rack/releases)
+
+This repository preserves earlier releases, downloads and links. The original README follows for historical reference.
+
+---
+
 # Signal Cult Link · 0.0.6
 
 **Windows preview** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
